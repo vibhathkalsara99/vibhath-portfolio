@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
-import { IntroTechField } from "@/components/layout/IntroTechField";
+import { IntroBinaryBackdrop } from "@/components/layout/IntroBinaryBackdrop";
 import { useIntro } from "@/components/providers/IntroProvider";
 import { profile } from "@/data/profile";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -243,7 +243,7 @@ function IntroCurtainScreen() {
           backgroundSize: "24px 24px",
         }}
       />
-      <IntroTechField />
+      <IntroBinaryBackdrop />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -266,17 +266,17 @@ function IntroCurtainScreen() {
               transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
               className="w-full max-w-xl"
             >
-              <div className="animate-terminal-enter flex w-full flex-col items-center space-y-7 text-center">
+              <div className="animate-terminal-enter flex w-full flex-col items-center space-y-5 text-center">
                 {/* Smooth Morphing Status Text */}
-                <div className="relative flex h-14 w-full items-center justify-center overflow-hidden sm:h-16">
+                <div className="relative flex h-10 w-full items-center justify-center overflow-hidden sm:h-11">
                   <AnimatePresence mode="wait">
                     <motion.p
                       key={statusIdx}
-                      initial={{ opacity: 0, y: 12 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
+                      exit={{ opacity: 0, y: -10 }}
                       transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                      className="font-heading text-2xl font-semibold tracking-[-0.025em] text-white sm:text-3xl md:text-4xl"
+                      className="font-heading text-lg font-semibold tracking-[-0.02em] text-white sm:text-xl md:text-2xl"
                     >
                       {statusText}
                       <span style={{ color: "#FB923C" }}>...</span>
@@ -285,21 +285,21 @@ function IntroCurtainScreen() {
                 </div>
 
                 {/* Luminous Copper-to-Steel Progress Bar */}
-                <div className="w-full max-w-lg space-y-3.5">
-                  <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="w-full max-w-md space-y-3">
+                  <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                     <div
                       className="h-full w-full origin-left rounded-full will-change-transform"
                       style={{
                         transform: `scaleX(${(progress / 100).toFixed(4)})`,
                         background:
                           "linear-gradient(90deg, #EA580C 0%, #FB923C 55%, #38BDF8 100%)",
-                        boxShadow: "0 0 20px rgba(251, 146, 60, 0.55)",
+                        boxShadow: "0 0 18px rgba(251, 146, 60, 0.55)",
                       }}
                     />
                   </div>
 
                   {/* Centered Live Percentage */}
-                  <div className="flex items-center justify-center font-sans text-xs sm:text-sm">
+                  <div className="flex items-center justify-center font-sans text-xs">
                     <span
                       className="tabular-nums font-semibold tracking-wider"
                       style={{ color: "#38BDF8" }}

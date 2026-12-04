@@ -30,7 +30,7 @@ export function HeroSection() {
     >
       <div className="my-auto grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left: Copy & Primary Actions */}
-        <div className="space-y-6 lg:col-span-6">
+        <div data-bg-clear="soft" className="space-y-6 lg:col-span-6">
           {/* Status Pill */}
           <div className="hero-up" style={delayStyle(0)}>
             <div className="liquid-glass inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5">
@@ -141,6 +141,7 @@ export function HeroSection() {
           style={delayStyle(2.5)}
         >
           <div
+            data-bg-clear="portrait"
             className="relative flex w-full items-center justify-center"
             style={{ maxWidth: hero.photo.size ?? 560 }}
           >

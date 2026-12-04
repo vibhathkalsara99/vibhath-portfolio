@@ -16,7 +16,7 @@ export function SectionHeading({
   className,
 }: SectionHeadingProps) {
   return (
-    <div className={cn("space-y-2", className)}>
+    <div data-bg-clear="soft" className={cn("space-y-2", className)}>
       <p className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-accent">
         {index ? `${index} // ${eyebrow}` : eyebrow}
       </p>
