@@ -1,12 +1,262 @@
-import type { ExperienceItem, ProjectItem, SkillGroup } from "@/types/portfolio";
+import type {
+  CertificationItem,
+  CompetitionItem,
+  EducationStop,
+  GalleryItem,
+  HeroContent,
+  ProfileIdentity,
+  ProjectItem,
+  SkillGroup,
+  StatItem,
+} from "@/types/portfolio";
 
 /**
- * Portfolio content store.
- * Populate with your real projects, experience, and skills as we build each section.
+ * Single source of truth for all portfolio content.
+ * Replace placeholder entries with your real CV, projects, achievements, and photos phase by phase.
  */
-export const projects: ProjectItem[] = [];
 
-export const experience: ExperienceItem[] = [];
+export const profile: ProfileIdentity = {
+  name: "Vibhath Kalsara",
+  firstName: "Vibhath",
+  brand: "vibhath.dev",
+  title: "Full-Stack Software Engineer",
+  tagline:
+    "Engineering resilient web platforms, clean APIs, and tactile Next.js interfaces with industrial precision.",
+  location: "Sri Lanka",
+  email: "hello@vibhath.dev",
+  openTo: "Full-stack & backend software engineering opportunities",
+  copyrightYear: 2026,
+  links: {
+    github: "https://github.com",
+    linkedin: "https://linkedin.com",
+    cv: "/cv/Vibhath_Kalsara_CV.pdf",
+  },
+};
 
-export const skillGroups: SkillGroup[] = [];
+export const hero: HeroContent = {
+  status: "Available for opportunities",
+  focus: "Full-Stack",
+  specialty: "Next.js · Cloud Systems · Clean Architecture",
+  lead: "IT & Software Engineering builder focused on turning complex requirements into scalable backend services and fluid, modern web applications.",
+  photo: {
+    alt: "Vibhath Kalsara portrait",
+    width: 1000,
+    height: 1200,
+  },
+  badges: ["Next.js 16 · TS", "Liquid Glass UI"],
+  currentlyBuilding: {
+    name: "vibhath.dev",
+    text: "Copper Slate interactive engineering portfolio",
+  },
+};
 
+export const stats: StatItem[] = [
+  {
+    id: "projects",
+    value: 12,
+    suffix: "+",
+    label: "Projects",
+    note: "full-stack, cloud & interactive web builds",
+  },
+  {
+    id: "technologies",
+    value: 25,
+    suffix: "+",
+    label: "Technologies",
+    note: "languages, frameworks, databases & devops",
+  },
+  {
+    id: "competitions",
+    value: 6,
+    suffix: "+",
+    label: "Competitions",
+    note: "hackathons & engineering challenges",
+  },
+  {
+    id: "certifications",
+    value: 8,
+    suffix: "+",
+    label: "Certifications",
+    note: "cloud, networking & software credentials",
+  },
+];
+
+export const educationRoad = {
+  next: "Software Engineering Role",
+  start: {
+    year: "2018",
+    place: "Foundations in Mathematics & Computing",
+  },
+};
+
+export const education: EducationStop[] = [
+  {
+    id: "uni",
+    level: "University",
+    current: true,
+    school: "Your University Name",
+    qualification: "B.Sc. (Hons) in Information Technology",
+    years: "2023 – Present",
+    year: "2026",
+    status: "Undergraduate · Active",
+    headline: { value: "3.80", label: "CGPA / 4.00" },
+    results: [],
+    gpaPath: [
+      { term: "S1", value: 3.7 },
+      { term: "S2", value: 3.78 },
+      { term: "S3", value: 3.85, deansList: true },
+      { term: "S4", value: 3.88, deansList: true },
+      { term: "S5", value: null },
+    ],
+  },
+  {
+    id: "al",
+    level: "Advanced Level",
+    school: "Your High School / College",
+    qualification: "G.C.E. A/L · Physical Science / Technology",
+    years: "2022",
+    year: "2022",
+    headline: { value: "A/L", label: "Completed" },
+    results: ["Subject 1: A", "Subject 2: A", "Subject 3: B"],
+  },
+  {
+    id: "ol",
+    level: "Ordinary Level",
+    school: "Your High School / College",
+    qualification: "G.C.E. O/L",
+    years: "2019",
+    year: "2019",
+    headline: { value: "9 A", label: "grades" },
+    results: [],
+  },
+];
+
+export const skillGroups: SkillGroup[] = [
+  {
+    id: "backend",
+    title: "Backend & APIs",
+    tag: "core focus",
+    items: [
+      { name: "Node.js", glyph: "NJ" },
+      { name: "Spring Boot", glyph: "SB" },
+      { name: "REST APIs", glyph: "API" },
+      { name: "GraphQL", glyph: "GQL" },
+    ],
+  },
+  {
+    id: "frontend",
+    title: "Frontend & UI",
+    items: [
+      { name: "Next.js", glyph: "NX" },
+      { name: "React", glyph: "RE" },
+      { name: "Tailwind CSS", glyph: "TW" },
+      { name: "Framer Motion", glyph: "FM" },
+    ],
+  },
+  {
+    id: "languages",
+    title: "Languages",
+    items: [
+      { name: "TypeScript", glyph: "TS" },
+      { name: "JavaScript", glyph: "JS" },
+      { name: "Java", glyph: "JV" },
+      { name: "Python", glyph: "PY" },
+    ],
+  },
+  {
+    id: "databases",
+    title: "Databases",
+    items: [
+      { name: "PostgreSQL", glyph: "PG" },
+      { name: "MySQL", glyph: "SQL" },
+      { name: "MongoDB", glyph: "MG" },
+      { name: "Redis", glyph: "RD" },
+    ],
+  },
+  {
+    id: "devops",
+    title: "Cloud & DevOps",
+    items: [
+      { name: "Docker", glyph: "DK" },
+      { name: "Linux", glyph: "LX" },
+      { name: "GitHub Actions", glyph: "CI" },
+      { name: "Vercel", glyph: "VC" },
+    ],
+  },
+  {
+    id: "tools",
+    title: "Tools & Workflow",
+    items: [
+      { name: "Git", glyph: "GT" },
+      { name: "Figma", glyph: "FG" },
+      { name: "Postman", glyph: "PM" },
+      { name: "Prisma", glyph: "PR" },
+    ],
+  },
+];
+
+export const projects: ProjectItem[] = [
+  {
+    id: "project-alpha",
+    name: "Cloud Telemetry Platform",
+    subtitle: "Real-Time Observability & Alerting Workspace",
+    type: "Self project",
+    context: "Featured Architecture Build",
+    status: "Placeholder",
+    built: [
+      "Streaming real-time metrics dashboard with responsive liquid-glass panels and dark/light theming.",
+      "Type-safe REST API layer with structured validation, role-based access control, and background workers.",
+      "Containerized deployment pipeline with automated linting, typechecking, and CI checks.",
+    ],
+    tech: [
+      { name: "Next.js", glyph: "NX" },
+      { name: "TypeScript", glyph: "TS" },
+      { name: "PostgreSQL", glyph: "PG" },
+      { name: "Docker", glyph: "DK" },
+    ],
+    links: {
+      github: "https://github.com",
+    },
+  },
+];
+
+export const competitions: CompetitionItem[] = [
+  {
+    id: "hackathon-placeholder",
+    result: "Champion",
+    teamLead: true,
+    event: "Inter-University Hackathon",
+    organiser: "Tech Society",
+    category: "Software Engineering",
+    year: 2026,
+    projectId: "project-alpha",
+    photos: [],
+  },
+];
+
+export const certifications: CertificationItem[] = [
+  {
+    id: "cert-placeholder",
+    title: "Cloud & Modern Web Architecture",
+    issuer: "Certification Issuer",
+    shortIssuer: "Cloud",
+    category: "Cloud & Security",
+    kind: "Certification",
+    issued: "2026",
+    description:
+      "Placeholder certification entry ready to be replaced with your verified credentials in Phase 6.",
+    topics: ["Cloud Infrastructure", "Security", "CI/CD"],
+  },
+];
+
+export const beyondGallery: GalleryItem[] = [
+  {
+    id: "beyond-placeholder-1",
+    title: "Hackathon Finale & Team Demo",
+    org: "Campus Tech Community",
+    category: "Competitions",
+    year: "2026",
+    caption:
+      "Placeholder gallery moment ready for your real event, exhibition, and campus photos in Phase 7.",
+  },
+];

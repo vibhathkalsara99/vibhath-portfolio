@@ -1,41 +1,263 @@
-import Link from "next/link";
-import { siteConfig } from "@/config/site";
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Menu, X } from "lucide-react";
+import { SECTIONS, siteConfig } from "@/config/site";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { useModalBack } from "@/hooks/useModalBack";
+import { cn } from "@/lib/cn";
+import { scrollToSection } from "@/lib/scroll";
+import { lockScroll } from "@/lib/scrollLock";
+import type { SectionId } from "@/types/portfolio";
 
 export function Navbar() {
+  const [active, setActive] = useState<SectionId>("home");
+  const [hovered, setHovered] = useState<SectionId | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const progressRef = useRef<HTMLSpanElement>(null);
+
+  // Track which section is centered in the viewport
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActive(entry.target.id as SectionId);
+          }
+        }
+      },
+      { rootMargin: "-42% 0px -52% 0px" }
+    );
+
+    for (const section of SECTIONS) {
+      const element = document.getElementById(section.id);
+      if (element) observer.observe(element);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Update scrolled elevation & GPU-composited reading progress hairline
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      const max = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const ratio = Math.min(1, Math.max(0, y / max));
+
+      setScrolled(y > 16);
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  useModalBack(menuOpen, () => setMenuOpen(false));
+
+  // Lock background scroll & support Escape when mobile drawer is open
+  useEffect(() => {
+    if (!menuOpen) return;
+    const unlock = lockScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const handleNavigate = (event: React.MouseEvent, id: SectionId) => {
+    event.preventDefault();
+    setActive(id);
+    setMenuOpen(false);
+    scrollToSection(id);
+  };
+
+  const highlighted = hovered ?? active;
+
   return (
-    <header className="sticky top-0 z-40 px-4 pt-4 pb-2 sm:px-6">
-      <nav className="liquid-glass mx-auto flex max-w-5xl items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
-        <Link
-          href="/"
-          className="relative z-10 flex min-w-0 items-center gap-2.5 text-foreground"
+    <>
+      <header className="sticky top-0 z-40 px-3 pt-3 pb-2 sm:px-6 sm:pt-4">
+        <nav
+          aria-label="Primary navigation"
+          className={cn(
+            "liquid-glass relative mx-auto flex max-w-5xl items-center justify-between gap-2 rounded-full px-3.5 py-2 transition-all duration-300 sm:px-5",
+            scrolled && "shadow-xl"
+          )}
         >
+          {/* Brand */}
+          <a
+            href="#home"
+            onClick={(event) => handleNavigate(event, "home")}
+            className="relative z-10 flex min-w-0 items-center gap-2.5 text-foreground"
+          >
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent animate-pulse"
+            />
+            <span className="font-heading truncate text-sm font-semibold tracking-[-0.02em] sm:text-base">
+              {siteConfig.brand}
+            </span>
+          </a>
+
+          {/* Desktop Scroll-Spy Links with Sliding Pill */}
+          <div
+            className="relative z-10 hidden items-center gap-0.5 lg:flex"
+            onMouseLeave={() => setHovered(null)}
+          >
+            {SECTIONS.map((section) => {
+              const isHighlighted = highlighted === section.id;
+              const isActive = active === section.id;
+
+              return (
+                <a
+                  key={section.id}
+                  href={`#${section.id}`}
+                  onMouseEnter={() => setHovered(section.id)}
+                  onClick={(event) => handleNavigate(event, section.id)}
+                  aria-current={isActive ? "true" : undefined}
+                  className={cn(
+                    "relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                    isActive
+                      ? "text-foreground"
+                      : "text-muted hover:text-foreground"
+                  )}
+                >
+                  {isHighlighted ? (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                      className="absolute inset-0 -z-10 rounded-full border border-[var(--cs-glass-border)]"
+                      style={{ backgroundColor: "var(--cs-pill-bg)" }}
+                    />
+                  ) : null}
+                  {section.label}
+                </a>
+              );
+            })}
+          </div>
+
+          {/* Right Controls */}
+          <div className="relative z-10 flex shrink-0 items-center gap-2">
+            <ThemeToggle />
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--cs-glass-border)] bg-[var(--cs-control-bg)] text-foreground transition hover:border-accent lg:hidden"
+            >
+              {menuOpen ? (
+                <X className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          {/* Bottom Reading Progress Hairline */}
           <span
             aria-hidden="true"
-            className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent animate-pulse"
-          />
-          <span className="font-heading truncate text-sm font-semibold tracking-[-0.02em] sm:text-base">
-            {siteConfig.brand}
+            className="pointer-events-none absolute inset-x-6 bottom-0 h-[2px] overflow-hidden rounded-full"
+          >
+            <span
+              ref={progressRef}
+              className="block h-full w-full origin-left"
+              style={{
+                background: "var(--cs-accent-grad)",
+                transform: "scaleX(0)",
+              }}
+            />
           </span>
-        </Link>
+        </nav>
+      </header>
 
-        <div className="relative z-10 hidden items-center gap-6 text-xs font-medium text-muted md:flex">
-          {siteConfig.navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="transition-colors hover:text-foreground"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
+      {/* Mobile Full-Screen Liquid-Glass Drawer */}
+      <AnimatePresence>
+        {menuOpen ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-background/90 p-5 backdrop-blur-2xl lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-heading text-base font-semibold tracking-[-0.02em]">
+                {siteConfig.brand}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[var(--cs-glass-border)] bg-[var(--cs-control-bg)] text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
 
-        <div className="relative z-10 flex shrink-0 items-center gap-2">
-          <ThemeToggle />
-        </div>
-      </nav>
-    </header>
+            <nav className="my-auto flex flex-col gap-2">
+              {SECTIONS.map((section, idx) => {
+                const isActive = active === section.id;
+                return (
+                  <motion.a
+                    key={section.id}
+                    href={`#${section.id}`}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: idx * 0.035 }}
+                    onClick={(event) => handleNavigate(event, section.id)}
+                    className={cn(
+                      "liquid-glass flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium",
+                      isActive ? "border-accent text-foreground" : "text-muted"
+                    )}
+                  >
+                    <span className="font-heading">{section.label}</span>
+                    <span className="font-mono text-xs text-accent">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                  </motion.a>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center justify-between border-t pt-4 text-xs font-mono text-muted" style={{ borderColor: "var(--cs-divider)" }}>
+              <span>COPPER SLATE</span>
+              <ThemeToggle />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </>
   );
 }
-
