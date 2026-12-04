@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+/* Bind Tailwind `dark:` utilities to next-themes `.dark` class */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   COPPER SLATE DESIGN TOKENS (LIGHT DEFAULT · DARK VIA .dark)
+   Swap palettes anytime by updating these semantic CSS custom properties.
+   ========================================================================== */
+:root {
+  --cs-bg: #f1f5f8;
+  --cs-surface: #ffffff;
+  --cs-foreground: #0f172a;
+  --cs-muted: #475569;
+  --cs-grid: #64748b;
+
+  /* Ambient Orbs */
+  --cs-orb-1: #fb923c;
+  --cs-orb-2: #38bdf8;
+  --cs-orb-3: #fdba74;
+
+  /* Liquid Glass Surface */
+  --cs-glass-bg: rgba(255, 255, 255, 0.68);
+  --cs-glass-border: rgba(255, 255, 255, 0.92);
+  --cs-glass-border-hover: rgba(194, 65, 12, 0.36);
+  --cs-specular: rgba(255, 255, 255, 0.98);
+  --cs-glare: rgba(255, 255, 255, 0.68);
+  --cs-shadow: 0 14px 32px -16px rgba(15, 23, 42, 0.18);
+  --cs-divider: rgba(15, 23, 42, 0.1);
+
+  /* Accents (Anodized Copper + Architectural Steel) */
+  --cs-accent: #c2410c;
+  --cs-accent-hover: #ea580c;
+  --cs-accent-secondary: #0284c7;
+  --cs-accent-grad: linear-gradient(95deg, #c2410c 0%, #ea580c 45%, #0284c7 100%);
+  --cs-btn-primary: linear-gradient(135deg, #c2410c, #ea580c);
+
+  /* Chips & Pills */
+  --cs-pill-bg: rgba(194, 65, 12, 0.11);
+  --cs-pill-text: #9a3412;
+  --cs-tag-bg: rgba(2, 132, 199, 0.1);
+  --cs-tag-text: #0369a1;
+  --cs-control-bg: rgba(255, 255, 255, 0.72);
+}
+
+.dark {
+  --cs-bg: #080d11;
+  --cs-surface: #111922;
+  --cs-foreground: #f1f5f9;
+  --cs-muted: #94a3b8;
+  --cs-grid: #94a3b8;
+
+  /* Ambient Orbs */
+  --cs-orb-1: #ea580c;
+  --cs-orb-2: #0284c7;
+  --cs-orb-3: #c2410c;
+
+  /* Liquid Glass Surface */
+  --cs-glass-bg: rgba(17, 25, 34, 0.56);
+  --cs-glass-border: rgba(226, 232, 240, 0.16);
+  --cs-glass-border-hover: rgba(251, 146, 60, 0.42);
+  --cs-specular: rgba(255, 237, 213, 0.32);
+  --cs-glare: rgba(251, 146, 60, 0.22);
+  --cs-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.72);
+  --cs-divider: rgba(226, 232, 240, 0.12);
+
+  /* Accents (Anodized Copper + Architectural Steel) */
+  --cs-accent: #fb923c;
+  --cs-accent-hover: #f97316;
+  --cs-accent-secondary: #38bdf8;
+  --cs-accent-grad: linear-gradient(95deg, #fb923c 0%, #fdba74 42%, #38bdf8 100%);
+  --cs-btn-primary: linear-gradient(135deg, #ea580c, #c2410c);
+
+  /* Chips & Pills */
+  --cs-pill-bg: rgba(234, 88, 12, 0.2);
+  --cs-pill-text: #fdba74;
+  --cs-tag-bg: rgba(56, 189, 248, 0.14);
+  --cs-tag-text: #7dd3fc;
+  --cs-control-bg: rgba(255, 255, 255, 0.06);
+}
+
+@theme inline {
+  /* Semantic Colors */
+  --color-background: var(--cs-bg);
+  --color-surface: var(--cs-surface);
+  --color-foreground: var(--cs-foreground);
+  --color-muted: var(--cs-muted);
+  --color-accent: var(--cs-accent);
+  --color-accent-secondary: var(--cs-accent-secondary);
+
+  /* Refined Typography Stack: Manrope (Headings) · Inter (Body) · IBM Plex Mono */
+  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==========================================================================
+   BASE STYLES & TYPOGRAPHY DEFAULTS
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--cs-bg);
+  color: var(--cs-foreground);
+  font-family: var(--font-sans);
+  transition: background-color 280ms ease, color 280ms ease;
+}
+
+h1,
+h2,
+h3,
+h4,
+.heading-refined {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   LIQUID GLASS SURFACES & AMBIENT MOTION
+   ========================================================================== */
+.liquid-glass {
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  background-color: var(--cs-glass-bg);
+  border: 1px solid var(--cs-glass-border);
+  box-shadow: var(--cs-shadow);
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    box-shadow 280ms ease,
+    background-color 280ms ease;
+}
+
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    300px circle at var(--mx, 20%) var(--my, 15%),
+    var(--cs-glare),
+    transparent 68%
+  );
+  opacity: 0.92;
+  transition: opacity 240ms ease;
+}
+
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 0 0 var(--cs-specular);
+}
+
+.liquid-glass-interactive:hover {
+  transform: translateY(-4px);
+  border-color: var(--cs-glass-border-hover);
+}
+
+.copper-gradient-text {
+  background: var(--cs-accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes orbDriftA {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(36px, -24px) scale(1.08);
+  }
+}
+
+@keyframes orbDriftB {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(-32px, 28px) scale(0.93);
+  }
+}
+
+@keyframes orbDriftC {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(22px, 20px) scale(1.06);
+  }
+}
+
+.animate-orb-a {
+  animation: orbDriftA 13s ease-in-out infinite;
+}
+
+.animate-orb-b {
+  animation: orbDriftB 16s ease-in-out infinite;
+}
+
+.animate-orb-c {
+  animation: orbDriftC 19s ease-in-out infinite;
+}
