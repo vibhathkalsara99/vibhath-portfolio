@@ -114,7 +114,7 @@ export function TechIcon({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-flex items-center justify-center rounded-md font-sans text-[10px] font-semibold uppercase leading-none text-accent",
+        "inline-flex items-center justify-center rounded-md font-sans text-xs font-semibold uppercase leading-none text-accent",
         className
       )}
       style={{ width: size + 4, height: size + 4 }}

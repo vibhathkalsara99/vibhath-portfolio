@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { motion, useInView } from "framer-motion";
-import { Cpu } from "lucide-react";
 import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -317,33 +316,28 @@ export function SkillsSection() {
             <LiquidCard
               interactive={false}
               className={cn(
-                "rounded-full px-7 py-4 transition-colors duration-300 sm:px-9 sm:py-5",
+                "rounded-full px-8 py-4 transition-colors duration-300 sm:px-10 sm:py-5",
                 hoveredCol !== null && "border-accent/60"
               )}
             >
-              <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-                <div
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border"
-                  style={{
-                    borderColor: "var(--cs-glass-border)",
-                    backgroundColor: "var(--cs-pill-bg)",
-                  }}
-                >
-                  <Cpu className="h-6 w-6 text-accent" aria-hidden="true" />
-                </div>
+              <div className="flex flex-wrap items-center justify-center gap-4 text-center sm:gap-5 sm:text-left">
+                <span className="font-heading text-3xl leading-none font-semibold tabular-nums copper-gradient-text sm:text-4xl">
+                  {TOTAL_SKILLS}+
+                </span>
 
-                <div className="flex items-baseline gap-3">
-                  <span className="font-heading text-3xl leading-none font-semibold tabular-nums copper-gradient-text sm:text-4xl">
-                    {TOTAL_SKILLS}+
-                  </span>
-                  <div className="space-y-0.5 text-left">
-                    <p className="font-heading text-sm font-semibold text-foreground sm:text-base">
-                      Technologies &amp; Tools
-                    </p>
-                    <p className="font-sans text-xs text-muted">
-                      Unified across {skillGroups.length} engineering domains
-                    </p>
-                  </div>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-8 w-px sm:inline-block"
+                  style={{ backgroundColor: "var(--cs-divider)" }}
+                />
+
+                <div className="space-y-0.5">
+                  <p className="font-heading text-sm font-semibold text-foreground sm:text-base">
+                    Technologies &amp; Tools
+                  </p>
+                  <p className="font-sans text-xs text-muted sm:text-[13px]">
+                    Unified across {skillGroups.length} engineering domains
+                  </p>
                 </div>
               </div>
             </LiquidCard>
@@ -386,7 +380,7 @@ function SkillGroupCard({
                 tone === "copper" ? "bg-accent" : "bg-accent-secondary"
               )}
             />
-            <h3 className="font-heading truncate text-lg font-semibold text-foreground">
+            <h3 className="font-heading truncate text-lg font-semibold text-foreground sm:text-xl">
               {group.title}
             </h3>
           </div>
@@ -402,18 +396,18 @@ function SkillGroupCard({
               {group.tag}
             </span>
           ) : (
-            <span className="shrink-0 font-sans text-xs font-medium text-muted">
+            <span className="shrink-0 font-sans text-xs font-medium text-muted sm:text-sm">
               {group.items.length}
             </span>
           )}
         </div>
 
         {/* Technology Tiles Grid */}
-        <ul className="grid grid-cols-2 gap-2.5">
+        <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {group.items.map((item) => (
             <li
               key={item.name}
-              className="group/tile flex items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors hover:border-accent/45"
+              className="group/tile flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors hover:border-accent/45"
               style={{
                 borderColor: "var(--cs-divider)",
                 backgroundColor: "var(--cs-control-bg)",
@@ -421,7 +415,7 @@ function SkillGroupCard({
             >
               <span
                 className={cn(
-                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg transition-colors",
+                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                   tone === "copper"
                     ? "text-accent group-hover/tile:text-foreground"
                     : "text-accent-secondary group-hover/tile:text-foreground"
@@ -431,10 +425,10 @@ function SkillGroupCard({
                   name={item.name}
                   icon={item.icon}
                   glyph={item.glyph}
-                  size={16}
+                  size={20}
                 />
               </span>
-              <span className="truncate font-sans text-xs font-medium text-foreground sm:text-[13px]">
+              <span className="truncate font-sans text-sm font-medium text-foreground sm:text-[15px]">
                 {item.short ?? item.name}
               </span>
             </li>
