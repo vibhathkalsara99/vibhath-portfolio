@@ -224,34 +224,8 @@ function IntroCurtainScreen() {
         } as React.CSSProperties
       }
     >
-      {/* Always-dark Copper Slate Atmospheric Glow */}
-      <div
-        aria-hidden="true"
-        className="animate-orb-a pointer-events-none absolute -top-24 left-8 h-80 w-80 rounded-full opacity-30 blur-3xl"
-        style={{ background: "#EA580C" }}
-      />
-      <div
-        aria-hidden="true"
-        className="animate-orb-b pointer-events-none absolute -right-12 -bottom-24 h-96 w-96 rounded-full opacity-25 blur-3xl"
-        style={{ background: "#0284C7" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-20"
-        style={{
-          backgroundImage: "radial-gradient(#94A3B8 0.8px, transparent 0.8px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
+      {/* Pure Dark Copper Slate Canvas + 0 / 1 Binary Field */}
       <IntroBinaryBackdrop />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(115% 88% at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.58) 100%)",
-        }}
-      />
 
       {/* Two-Act Animated Curtain Stage */}
       <div className="relative z-10 flex w-full max-w-2xl items-center justify-center">
@@ -266,47 +240,67 @@ function IntroCurtainScreen() {
               transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
               className="w-full max-w-xl"
             >
-              <div className="animate-terminal-enter flex w-full flex-col items-center space-y-5 text-center">
-                {/* Smooth Morphing Status Text */}
-                <div className="relative flex h-10 w-full items-center justify-center overflow-hidden sm:h-11">
-                  <AnimatePresence mode="wait">
-                    <motion.p
-                      key={statusIdx}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                      className="font-heading text-lg font-semibold tracking-[-0.02em] text-white sm:text-xl md:text-2xl"
+              <div className="animate-terminal-enter flex w-full flex-col items-center space-y-6 text-center">
+                {/* Liquid Wordmark Fill: Outlined Vibhath.Dev Filling Smoothly Upward */}
+                <div className="relative select-none font-heading text-5xl leading-none font-semibold tracking-[-0.03em] sm:text-6xl md:text-7xl">
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      color: "transparent",
+                      WebkitTextStroke: "1.4px rgba(148, 163, 184, 0.34)",
+                    }}
+                  >
+                    Vibhath.Dev
+                  </span>
+                  <span
+                    className="absolute inset-0 will-change-[clip-path]"
+                    style={{
+                      clipPath: `inset(${(100 - progress).toFixed(2)}% 0 0 0)`,
+                      filter: "drop-shadow(0 0 24px rgba(251, 146, 60, 0.24))",
+                    }}
+                  >
+                    <span className="text-white">Vibhath</span>
+                    <span
+                      style={{
+                        background:
+                          "linear-gradient(95deg, #FB923C 0%, #38BDF8 100%)",
+                        WebkitBackgroundClip: "text",
+                        backgroundClip: "text",
+                        color: "transparent",
+                      }}
                     >
-                      {statusText}
-                      <span style={{ color: "#FB923C" }}>...</span>
-                    </motion.p>
-                  </AnimatePresence>
+                      .Dev
+                    </span>
+                  </span>
                 </div>
 
-                {/* Luminous Copper-to-Steel Progress Bar */}
-                <div className="w-full max-w-md space-y-3">
-                  <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full w-full origin-left rounded-full will-change-transform"
-                      style={{
-                        transform: `scaleX(${(progress / 100).toFixed(4)})`,
-                        background:
-                          "linear-gradient(90deg, #EA580C 0%, #FB923C 55%, #38BDF8 100%)",
-                        boxShadow: "0 0 18px rgba(251, 146, 60, 0.55)",
-                      }}
-                    />
+                {/* Morphing Status Text + Subtle Live Percentage */}
+                <div className="flex w-full flex-col items-center space-y-2">
+                  <div className="relative flex h-8 w-full items-center justify-center overflow-hidden sm:h-9">
+                    <AnimatePresence mode="wait">
+                      <motion.p
+                        key={statusIdx}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                        className="font-sans text-sm font-medium tracking-wide text-slate-300 sm:text-base"
+                      >
+                        {statusText}
+                        <span style={{ color: "#FB923C" }}>...</span>
+                      </motion.p>
+                    </AnimatePresence>
                   </div>
 
-                  {/* Centered Live Percentage */}
-                  <div className="flex items-center justify-center font-sans text-xs">
-                    <span
-                      className="tabular-nums font-semibold tracking-wider"
-                      style={{ color: "#38BDF8" }}
-                    >
-                      {String(displayPct).padStart(2, "0")}%
-                    </span>
-                  </div>
+                  <span
+                    className="font-sans text-sm font-medium tracking-normal tabular-nums"
+                    style={{
+                      fontFamily: "var(--font-inter), sans-serif",
+                      color: "#38BDF8",
+                    }}
+                  >
+                    {displayPct}%
+                  </span>
                 </div>
               </div>
             </motion.div>
