@@ -39,6 +39,8 @@ export const hero: HeroContent = {
   specialty: "Next.js · Cloud Systems · Clean Architecture",
   lead: "IT & Software Engineering builder focused on turning complex requirements into scalable backend services and fluid, modern web applications.",
   photo: {
+    /** Drop your portrait photo at /public/images/portrait.webp (or update the extension here) */
+    src: "/images/portrait.webp",
     alt: "Vibhath Kalsara portrait",
     width: 1000,
     height: 1200,
@@ -84,8 +86,8 @@ export const stats: StatItem[] = [
 export const educationRoad = {
   next: "Software Engineering Role",
   start: {
-    year: "2018",
-    place: "Foundations in Mathematics & Computing",
+    year: "2014",
+    place: "Badulla Central College, Badulla",
   },
 };
 
@@ -94,13 +96,21 @@ export const education: EducationStop[] = [
     id: "uni",
     level: "University",
     current: true,
-    school: "Your University Name",
+    school: "University of Moratuwa",
     qualification: "B.Sc. (Hons) in Information Technology",
     years: "2023 – Present",
     year: "2026",
     status: "Undergraduate · Active",
-    headline: { value: "3.80", label: "CGPA / 4.00" },
+    headline: { value: "3.61", label: "CGPA / 4.00" },
     results: [],
+    /** Drop your university logo at /public/images/logos/university.png */
+    logo: {
+      src: "/images/logos/Uom Logo.png",
+      alt: "University logo",
+      width: 300,
+      height: 300,
+      size: 82,
+    },
     gpaPath: [
       { term: "S1", value: 3.7 },
       { term: "S2", value: 3.78 },
@@ -118,6 +128,13 @@ export const education: EducationStop[] = [
     year: "2022",
     headline: { value: "A/L", label: "Completed" },
     results: ["Subject 1: A", "Subject 2: A", "Subject 3: B"],
+    /** Drop your school crest at /public/images/logos/school.png */
+    logo: {
+      src: "/images/logos/school.png",
+      alt: "School crest",
+      width: 240,
+      height: 300,
+    },
   },
   {
     id: "ol",
@@ -128,6 +145,12 @@ export const education: EducationStop[] = [
     year: "2019",
     headline: { value: "9 A", label: "grades" },
     results: [],
+    logo: {
+      src: "/images/logos/school.png",
+      alt: "School crest",
+      width: 240,
+      height: 300,
+    },
   },
 ];
 
@@ -217,6 +240,13 @@ export const projects: ProjectItem[] = [
     links: {
       github: "https://github.com",
     },
+    /** Drop 16:10 project screenshots at /public/images/projects/<id>.webp */
+    image: {
+      src: "/images/projects/project-alpha.webp",
+      alt: "Cloud Telemetry Platform preview",
+      width: 1600,
+      height: 1000,
+    },
   },
 ];
 
@@ -230,6 +260,7 @@ export const competitions: CompetitionItem[] = [
     category: "Software Engineering",
     year: 2026,
     projectId: "project-alpha",
+    /** Drop event photos at /public/images/competitions/<file>.jpg */
     photos: [],
   },
 ];
@@ -246,6 +277,8 @@ export const certifications: CertificationItem[] = [
     description:
       "Placeholder certification entry ready to be replaced with your verified credentials in Phase 6.",
     topics: ["Cloud Infrastructure", "Security", "CI/CD"],
+    /** Drop certificate images at /public/certificates/<file>.png */
+    image: "/certificates/cert-placeholder.png",
   },
 ];
 
@@ -258,5 +291,8 @@ export const beyondGallery: GalleryItem[] = [
     year: "2026",
     caption:
       "Placeholder gallery moment ready for your real event, exhibition, and campus photos in Phase 7.",
+    /** Drop gallery photos at /public/images/beyond/<file>.jpg */
+    src: "/images/beyond/beyond-placeholder-1.jpg",
+    alt: "Hackathon Finale & Team Demo",
   },
 ];

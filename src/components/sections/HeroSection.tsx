@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { ArrowDown, ArrowRight, Download, Sparkles } from "lucide-react";
 import { useIntro } from "@/components/providers/IntroProvider";
 import { LiquidCard } from "@/components/ui/LiquidCard";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { hero, profile } from "@/data/profile";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -189,19 +189,16 @@ export function HeroSection() {
                   className="relative aspect-[4/5] w-full overflow-hidden rounded-[1.45rem] border"
                   style={{ borderColor: "var(--cs-glass-border)" }}
                 >
-                  {hero.photo.src ? (
-                    <Image
-                      src={hero.photo.src}
-                      alt={hero.photo.alt}
-                      width={hero.photo.width}
-                      height={hero.photo.height}
-                      priority
-                      draggable={false}
-                      className="h-full w-full object-cover select-none"
-                    />
-                  ) : (
-                    <PortraitPlaceholder />
-                  )}
+                  <SafeImage
+                    src={hero.photo.src}
+                    alt={hero.photo.alt}
+                    width={hero.photo.width}
+                    height={hero.photo.height}
+                    priority
+                    draggable={false}
+                    className="h-full w-full object-cover select-none"
+                    fallback={<PortraitPlaceholder />}
+                  />
 
                   {/* Subtle Bottom Nameplate */}
                   <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-white backdrop-blur-md">

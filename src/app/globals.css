@@ -153,21 +153,6 @@
       background-color 280ms ease;
   }
 
-  .liquid-glass::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    background: radial-gradient(
-      300px circle at var(--mx, 20%) var(--my, 15%),
-      var(--cs-glare),
-      transparent 68%
-    );
-    opacity: 0.92;
-    transition: opacity 240ms ease;
-  }
-
   .liquid-glass::after {
     content: "";
     position: absolute;

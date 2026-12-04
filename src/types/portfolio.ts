@@ -85,6 +85,8 @@ export interface EducationStop {
     alt: string;
     width: number;
     height: number;
+    /** Rendered display size in pixels (default: 60) */
+    size?: number;
   };
   gpaPath?: GpaTerm[];
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import { Award, Compass, GraduationCap, Sparkles } from "lucide-react";
 import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { education, educationRoad } from "@/data/profile";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -292,78 +292,83 @@ function EducationStopRow({
         <MotionReveal delay={index * 0.08}>
           <LiquidCard className="p-5 sm:p-6">
             <div className="space-y-4">
-              {/* Top Meta Bar: Level + Current Badge + Logo */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider"
-                    style={{
-                      backgroundColor: "var(--cs-tag-bg)",
-                      color: "var(--cs-tag-text)",
-                    }}
-                  >
-                    {stop.level}
-                  </span>
-
-                  {stop.current ? (
+              {/* Header: Badges + School Info on Left, Logo Aligned Independently on Right */}
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider"
+                      className="rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider"
                       style={{
-                        backgroundColor: "var(--cs-pill-bg)",
-                        color: "var(--cs-pill-text)",
+                        backgroundColor: "var(--cs-tag-bg)",
+                        color: "var(--cs-tag-text)",
                       }}
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                      Now
+                      {stop.level}
                     </span>
-                  ) : null}
 
-                  <span className="font-mono text-xs text-muted md:hidden">
-                    {stop.years}
-                  </span>
+                    {stop.current ? (
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider"
+                        style={{
+                          backgroundColor: "var(--cs-pill-bg)",
+                          color: "var(--cs-pill-text)",
+                        }}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                        Now
+                      </span>
+                    ) : null}
+
+                    <span className="font-mono text-xs text-muted md:hidden">
+                      {stop.years}
+                    </span>
+                  </div>
+
+                  {/* School & Qualification */}
+                  <div className="space-y-1">
+                    <h3 className="font-heading text-lg leading-snug text-foreground sm:text-xl">
+                      {stop.school}
+                    </h3>
+                    <p className="text-sm text-muted">{stop.qualification}</p>
+                    {stop.status ? (
+                      <p className="font-mono text-xs text-accent-secondary">
+                        {stop.status}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
 
-                {/* Institution Logo or Clean Emblem */}
+                {/* Institution Logo or Clean Emblem (scales independently without pushing text down) */}
                 <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border"
+                  className="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border p-1.5"
                   style={{
+                    width: stop.logo?.size ?? 64,
+                    height: stop.logo?.size ?? 64,
                     borderColor: "var(--cs-glass-border)",
                     backgroundColor: "var(--cs-control-bg)",
                   }}
                 >
-                  {stop.logo ? (
-                    <Image
-                      src={stop.logo.src}
-                      alt={stop.logo.alt}
-                      width={stop.logo.width}
-                      height={stop.logo.height}
-                      className="h-7 w-7 object-contain"
-                    />
-                  ) : stop.current ? (
-                    <GraduationCap
-                      className="h-5 w-5 text-accent"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Award
-                      className="h-5 w-5 text-accent-secondary"
-                      aria-hidden="true"
-                    />
-                  )}
+                  <SafeImage
+                    src={stop.logo?.src}
+                    alt={stop.logo?.alt ?? `${stop.school} logo`}
+                    width={stop.logo?.width ?? 120}
+                    height={stop.logo?.height ?? 120}
+                    className="h-full w-full object-contain"
+                    fallback={
+                      stop.current ? (
+                        <GraduationCap
+                          className="h-6 w-6 text-accent"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Award
+                          className="h-6 w-6 text-accent-secondary"
+                          aria-hidden="true"
+                        />
+                      )
+                    }
+                  />
                 </div>
-              </div>
-
-              {/* School & Qualification */}
-              <div className="space-y-1">
-                <h3 className="font-heading text-lg leading-snug text-foreground sm:text-xl">
-                  {stop.school}
-                </h3>
-                <p className="text-sm text-muted">{stop.qualification}</p>
-                {stop.status ? (
-                  <p className="font-mono text-xs text-accent-secondary">
-                    {stop.status}
-                  </p>
-                ) : null}
               </div>
 
               {/* Headline Result Callout */}
