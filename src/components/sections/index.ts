@@ -1,6 +1,2 @@
-/**
- * Export portfolio sections here as you design and arrange them
- * (e.g., HeroSection, AboutSection, ProjectsSection, ExperienceSection, ContactSection).
- */
-export {};
-
+export { HeroSection } from "./HeroSection";
+export { StatsStrip } from "./StatsStrip";

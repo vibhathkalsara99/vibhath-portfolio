@@ -1,16 +1,14 @@
+import { HeroSection, StatsStrip } from "@/components/sections";
 import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SECTIONS } from "@/config/site";
-import { activeTheme } from "@/config/theme";
 import type { SectionId } from "@/types/portfolio";
 
-const PHASE_NOTES: Record<SectionId, { phase: string; summary: string }> = {
-  home: {
-    phase: "Phase 2",
-    summary:
-      "Alternative Copper Slate full-screen Intro Curtain, Asymmetric Hero with your portrait frame, and animated CountUp stats strip.",
-  },
+const UPCOMING_PHASES: Record<
+  Exclude<SectionId, "home">,
+  { phase: string; summary: string }
+> = {
   education: {
     phase: "Phase 3",
     summary:
@@ -49,10 +47,19 @@ const PHASE_NOTES: Record<SectionId, { phase: string; summary: string }> = {
 };
 
 export default function HomePage() {
+  const upcomingSections = SECTIONS.filter(
+    (s): s is { id: Exclude<SectionId, "home">; label: string } => s.id !== "home"
+  );
+
   return (
-    <div className="space-y-14 sm:space-y-20">
-      {SECTIONS.map((section, idx) => {
-        const meta = PHASE_NOTES[section.id];
+    <div className="space-y-16 sm:space-y-24">
+      <section id="home" className="scroll-mt-24">
+        <HeroSection />
+        <StatsStrip />
+      </section>
+
+      {upcomingSections.map((section, idx) => {
+        const meta = UPCOMING_PHASES[section.id];
         return (
           <section
             key={section.id}
@@ -63,9 +70,9 @@ export default function HomePage() {
               <LiquidCard className="p-6 sm:p-9">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <SectionHeading
-                    index={String(idx + 1).padStart(2, "0")}
+                    index={String(idx + 2).padStart(2, "0")}
                     eyebrow={`${section.label} · ${meta.phase}`}
-                    title={`${section.label} Section Ready`}
+                    title={`${section.label} Section`}
                     description={meta.summary}
                   />
                   <span
@@ -75,7 +82,7 @@ export default function HomePage() {
                       color: "var(--cs-pill-text)",
                     }}
                   >
-                    {idx === 0 ? `${activeTheme.name} Active` : `Queued · ${meta.phase}`}
+                    Queued · {meta.phase}
                   </span>
                 </div>
               </LiquidCard>
