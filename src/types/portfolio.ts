@@ -41,6 +41,10 @@ export interface HeroContent {
     alt: string;
     width: number;
     height: number;
+    /** Rendered max width in pixels on desktop (default: 480) */
+    size?: number;
+    /** Optional visual scale multiplier if the image has transparent padding (default: 1) */
+    scale?: number;
   };
   badges: string[];
   currentlyBuilding?: {

@@ -1,39 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowRight, Download, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Download } from "lucide-react";
 import { useIntro } from "@/components/providers/IntroProvider";
-import { LiquidCard } from "@/components/ui/LiquidCard";
+import { PortraitBinaryField } from "@/components/sections/PortraitBinaryField";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { hero, profile } from "@/data/profile";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { scrollToSection } from "@/lib/scroll";
 
 const delayStyle = (step: number) => ({ "--d": step }) as React.CSSProperties;
 
 export function HeroSection() {
   const { introOpen, introLeaving } = useIntro();
-  const reduced = useReducedMotion();
-  const portraitRef = React.useRef<HTMLDivElement>(null);
 
   const ready = !introOpen || introLeaving;
   const [firstName, ...restNames] = profile.name.split(" ");
   const lastName = restNames.join(" ");
-
-  const handlePortraitMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (reduced || !portraitRef.current) return;
-    const rect = portraitRef.current.getBoundingClientRect();
-    const px = (event.clientX - rect.left) / rect.width - 0.5;
-    const py = (event.clientY - rect.top) / rect.height - 0.5;
-    portraitRef.current.style.transform = `perspective(900px) rotateY(${(px * 7).toFixed(2)}deg) rotateX(${(-py * 7).toFixed(2)}deg)`;
-  };
-
-  const handlePortraitLeave = () => {
-    if (!portraitRef.current) return;
-    portraitRef.current.style.transform =
-      "perspective(900px) rotateY(0deg) rotateX(0deg)";
-  };
 
   const handleNavClick = (event: React.MouseEvent, id: string) => {
     event.preventDefault();
@@ -47,7 +30,7 @@ export function HeroSection() {
     >
       <div className="my-auto grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Left: Copy & Primary Actions */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="space-y-6 lg:col-span-6">
           {/* Status Pill */}
           <div className="hero-up" style={delayStyle(0)}>
             <div className="liquid-glass inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5">
@@ -62,9 +45,9 @@ export function HeroSection() {
           </div>
 
           {/* Display Name & Role */}
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <h1
-              className="hero-up font-heading text-4xl leading-[1.06] font-semibold tracking-[-0.025em] sm:text-5xl lg:text-[3.5rem]"
+              className="hero-up font-heading text-5xl leading-[1.04] font-semibold tracking-[-0.028em] sm:text-6xl lg:text-[4.25rem]"
               style={delayStyle(1)}
             >
               <span>{firstName}</span>{" "}
@@ -73,13 +56,13 @@ export function HeroSection() {
               ) : null}
             </h1>
 
-            <div className="hero-up space-y-1" style={delayStyle(2)}>
-              <p className="font-heading text-lg text-foreground sm:text-xl">
+            <div className="hero-up space-y-1.5" style={delayStyle(2)}>
+              <p className="font-heading text-xl text-foreground sm:text-2xl">
                 <span className="text-accent">{hero.focus}</span>{" "}
                 <span className="text-muted">·</span> {profile.title}
               </p>
               {hero.specialty ? (
-                <p className="font-sans text-xs tracking-wider text-accent-secondary">
+                <p className="font-sans text-sm font-medium tracking-wide text-accent-secondary">
                   {hero.specialty}
                 </p>
               ) : null}
@@ -88,7 +71,7 @@ export function HeroSection() {
 
           {/* Intro Bio */}
           <p
-            className="hero-up max-w-xl text-sm leading-relaxed text-muted sm:text-base"
+            className="hero-up max-w-2xl text-base leading-relaxed text-muted sm:text-lg"
             style={delayStyle(3)}
           >
             {hero.lead}
@@ -96,18 +79,18 @@ export function HeroSection() {
 
           {/* Primary Buttons & Social Links */}
           <div
-            className="hero-up flex flex-wrap items-center gap-3 pt-1"
+            className="hero-up flex flex-wrap items-center gap-3.5 pt-2"
             style={delayStyle(4)}
           >
             <a
               href="#projects"
               onClick={(event) => handleNavClick(event, "projects")}
-              className="group inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-semibold text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.99] sm:text-sm"
+              className="group inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.99] sm:text-base"
               style={{ background: "var(--cs-btn-primary)" }}
             >
               <span>View Projects</span>
               <ArrowRight
-                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5 sm:h-5 sm:w-5"
                 aria-hidden="true"
               />
             </a>
@@ -116,134 +99,68 @@ export function HeroSection() {
               <a
                 href={profile.links.cv}
                 download
-                className="liquid-glass liquid-glass-interactive inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-xs font-medium text-foreground sm:text-sm"
+                className="liquid-glass liquid-glass-interactive inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-medium text-foreground sm:text-base"
               >
-                <Download className="h-4 w-4 text-accent" aria-hidden="true" />
+                <Download className="h-4 w-4 text-accent sm:h-5 sm:w-5" aria-hidden="true" />
                 <span>Resume</span>
               </a>
             ) : null}
 
             <span
               aria-hidden="true"
-              className="mx-1 hidden h-6 w-px sm:inline-block"
+              className="mx-1 hidden h-7 w-px sm:inline-block"
               style={{ backgroundColor: "var(--cs-divider)" }}
             />
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <a
                 href={profile.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub profile"
-                className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground"
+                className="liquid-glass liquid-glass-interactive inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground"
               >
-                <GithubIcon className="h-4 w-4" />
+                <GithubIcon className="h-5 w-5" />
               </a>
               <a
                 href={profile.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn profile"
-                className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground"
+                className="liquid-glass liquid-glass-interactive inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground"
               >
-                <LinkedinIcon className="h-4 w-4" />
+                <LinkedinIcon className="h-5 w-5" />
               </a>
             </div>
           </div>
-
-          {/* Currently Building Note */}
-          {hero.currentlyBuilding ? (
-            <div className="hero-up pt-1" style={delayStyle(4.6)}>
-              <div className="inline-flex flex-wrap items-center gap-2 text-xs text-muted">
-                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span className="font-sans uppercase tracking-wider text-foreground">
-                  Building
-                </span>
-                <span>
-                  <strong className="font-medium text-accent">
-                    {hero.currentlyBuilding.name}
-                  </strong>{" "}
-                  — {hero.currentlyBuilding.text}
-                </span>
-              </div>
-            </div>
-          ) : null}
         </div>
 
-        {/* Right: 3D-Tilt Liquid-Glass Portrait Frame */}
+        {/* Right: Clean Frameless Hero Portrait with Animated Copper Slate Backdrop */}
         <div
-          className="hero-up flex justify-center lg:col-span-5 lg:justify-end"
+          className="hero-up flex justify-center lg:col-span-6 lg:justify-end"
           style={delayStyle(2.5)}
         >
           <div
-            ref={portraitRef}
-            onMouseMove={handlePortraitMove}
-            onMouseLeave={handlePortraitLeave}
-            className="relative w-full max-w-sm transition-transform duration-200 ease-out"
-            style={{ transformStyle: "preserve-3d" }}
+            className="relative flex w-full items-center justify-center"
+            style={{ maxWidth: hero.photo.size ?? 560 }}
           >
-            <LiquidCard interactive={false} className="rounded-[2rem] p-3.5">
-              <div className="space-y-3">
-                {/* Portrait Canvas */}
-                <div
-                  className="relative aspect-[4/5] w-full overflow-hidden rounded-[1.45rem] border"
-                  style={{ borderColor: "var(--cs-glass-border)" }}
-                >
-                  <SafeImage
-                    src={hero.photo.src}
-                    alt={hero.photo.alt}
-                    width={hero.photo.width}
-                    height={hero.photo.height}
-                    priority
-                    draggable={false}
-                    className="h-full w-full object-cover select-none"
-                    fallback={<PortraitPlaceholder />}
-                  />
+            <PortraitBinaryField />
 
-                  {/* Subtle Bottom Nameplate */}
-                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-white backdrop-blur-md">
-                    <div className="min-w-0">
-                      <p className="font-heading truncate text-xs leading-tight">
-                        {profile.name}
-                      </p>
-                      <p className="font-sans truncate text-[11px] opacity-80">
-                        {profile.location}
-                      </p>
-                    </div>
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
-                  </div>
-                </div>
-
-                {/* Technical Caption Strip */}
-                <div className="flex items-center justify-between px-1 font-sans text-xs">
-                  <span className="uppercase tracking-wider text-muted">
-                    SYS // ACTIVE
-                  </span>
-                  <span className="text-accent-secondary">
-                    {hero.focus.toUpperCase()}
-                  </span>
-                </div>
-              </div>
-            </LiquidCard>
-
-            {/* Floating Liquid-Glass Tech Badges */}
-            {hero.badges[0] ? (
-              <div className="animate-float-slow liquid-glass absolute -top-4 -right-3 hidden items-center gap-2 rounded-2xl px-3.5 py-2 shadow-xl sm:flex">
-                <span className="h-2 w-2 rounded-full bg-accent-secondary" />
-                <span className="font-sans text-xs font-medium text-foreground">
-                  {hero.badges[0]}
-                </span>
-              </div>
-            ) : null}
-
-            {hero.badges[1] ? (
-              <div className="animate-float-slow-delay liquid-glass absolute -bottom-4 -left-3 hidden items-center gap-2 rounded-2xl px-3.5 py-2 shadow-xl sm:flex">
-                <span className="h-2 w-2 rounded-full bg-accent" />
-                <span className="font-sans text-xs font-medium text-foreground">
-                  {hero.badges[1]}
-                </span>
-              </div>
-            ) : null}
+            <SafeImage
+              src={hero.photo.src}
+              alt={hero.photo.alt}
+              width={hero.photo.width}
+              height={hero.photo.height}
+              priority
+              draggable={false}
+              className="relative z-10 h-auto w-full object-contain select-none"
+              style={
+                hero.photo.scale && hero.photo.scale !== 1
+                  ? { transform: `scale(${hero.photo.scale})` }
+                  : undefined
+              }
+              fallback={<PortraitPlaceholder />}
+            />
           </div>
         </div>
       </div>

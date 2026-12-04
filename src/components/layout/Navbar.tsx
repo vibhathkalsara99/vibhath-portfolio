@@ -103,7 +103,7 @@ export function Navbar() {
         <nav
           aria-label="Primary navigation"
           className={cn(
-            "liquid-glass relative mx-auto flex max-w-5xl items-center justify-between gap-2 rounded-full px-3.5 py-2 transition-all duration-300 sm:px-5",
+            "liquid-glass relative mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-3.5 py-2 transition-all duration-300 sm:px-5",
             scrolled && "shadow-xl"
           )}
         >

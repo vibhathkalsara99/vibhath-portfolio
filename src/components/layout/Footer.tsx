@@ -3,7 +3,7 @@ import { siteConfig } from "@/config/site";
 
 export function Footer() {
   return (
-    <footer className="relative z-10 mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+    <footer className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
       <div
         className="flex flex-wrap items-center justify-between gap-3 border-t pt-6 font-sans text-xs text-muted"
         style={{ borderColor: "var(--cs-divider)" }}

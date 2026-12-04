@@ -40,16 +40,14 @@ export const hero: HeroContent = {
   lead: "IT & Software Engineering builder focused on turning complex requirements into scalable backend services and fluid, modern web applications.",
   photo: {
     /** Drop your portrait photo at /public/images/portrait.webp (or update the extension here) */
-    src: "/images/portrait.webp",
+    src: "/images/profile image.png",
     alt: "Vibhath Kalsara portrait",
-    width: 1000,
-    height: 1200,
+    width: 2000,
+    height: 2200,
+    size: 700,
+    scale: 1,
   },
   badges: ["Next.js 16 · TS", "Liquid Glass UI"],
-  currentlyBuilding: {
-    name: "vibhath.dev",
-    text: "Copper Slate interactive engineering portfolio",
-  },
 };
 
 export const stats: StatItem[] = [
