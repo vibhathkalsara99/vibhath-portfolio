@@ -154,11 +154,17 @@ export function HeroSection() {
               priority
               draggable={false}
               className="relative z-10 h-auto w-full object-contain select-none"
-              style={
-                hero.photo.scale && hero.photo.scale !== 1
+              style={{
+                ...(hero.photo.scale && hero.photo.scale !== 1
                   ? { transform: `scale(${hero.photo.scale})` }
-                  : undefined
-              }
+                  : {}),
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%), radial-gradient(ellipse 88% 92% at 50% 44%, #000 66%, transparent 100%)",
+                WebkitMaskComposite: "source-in",
+                maskImage:
+                  "linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%), radial-gradient(ellipse 88% 92% at 50% 44%, #000 66%, transparent 100%)",
+                maskComposite: "intersect",
+              }}
               fallback={<PortraitPlaceholder />}
             />
           </div>
