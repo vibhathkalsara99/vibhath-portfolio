@@ -1,19 +1,20 @@
-import { HeroSection, StatsStrip } from "@/components/sections";
+import {
+  EducationSection,
+  HeroSection,
+  StatsStrip,
+} from "@/components/sections";
 import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SECTIONS } from "@/config/site";
 import type { SectionId } from "@/types/portfolio";
 
+type UpcomingSectionId = Exclude<SectionId, "home" | "education">;
+
 const UPCOMING_PHASES: Record<
-  Exclude<SectionId, "home">,
+  UpcomingSectionId,
   { phase: string; summary: string }
 > = {
-  education: {
-    phase: "Phase 3",
-    summary:
-      "Scroll-lit vertical Education Roadmap with copper-to-steel illuminated track, academic milestones, and semester GPA progression.",
-  },
   skills: {
     phase: "Phase 4",
     summary:
@@ -48,14 +49,19 @@ const UPCOMING_PHASES: Record<
 
 export default function HomePage() {
   const upcomingSections = SECTIONS.filter(
-    (s): s is { id: Exclude<SectionId, "home">; label: string } => s.id !== "home"
+    (s): s is { id: UpcomingSectionId; label: string } =>
+      s.id !== "home" && s.id !== "education"
   );
 
   return (
-    <div className="space-y-16 sm:space-y-24">
+    <div className="space-y-20 sm:space-y-28">
       <section id="home" className="scroll-mt-24">
         <HeroSection />
         <StatsStrip />
+      </section>
+
+      <section id="education" className="scroll-mt-24">
+        <EducationSection />
       </section>
 
       {upcomingSections.map((section, idx) => {
@@ -70,7 +76,7 @@ export default function HomePage() {
               <LiquidCard className="p-6 sm:p-9">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <SectionHeading
-                    index={String(idx + 2).padStart(2, "0")}
+                    index={String(idx + 3).padStart(2, "0")}
                     eyebrow={`${section.label} · ${meta.phase}`}
                     title={`${section.label} Section`}
                     description={meta.summary}
