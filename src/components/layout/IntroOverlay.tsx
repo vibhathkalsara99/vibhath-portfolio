@@ -299,7 +299,7 @@ function IntroCurtainScreen() {
                   </div>
 
                   {/* Centered Live Percentage */}
-                  <div className="flex items-center justify-center font-mono text-xs sm:text-sm">
+                  <div className="flex items-center justify-center font-sans text-xs sm:text-sm">
                     <span
                       className="tabular-nums font-semibold tracking-wider"
                       style={{ color: "#38BDF8" }}

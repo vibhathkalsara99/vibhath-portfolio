@@ -18,7 +18,7 @@ export function StatsStrip() {
           <MotionReveal key={stat.id} delay={idx * 0.06}>
             <LiquidCard className="h-full p-5 sm:p-6">
               <div className="flex h-full flex-col justify-between gap-2">
-                <dt className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
+                <dt className="font-sans text-xs font-medium uppercase tracking-[0.08em] text-muted">
                   {stat.label}
                 </dt>
                 <dd className="font-heading text-3xl font-semibold tracking-[-0.02em] tabular-nums text-foreground sm:text-4xl">

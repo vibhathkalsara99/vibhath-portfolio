@@ -83,7 +83,7 @@ export function Lightbox({
         {/* Top Bar */}
         <div className="relative z-10 mb-3 flex items-center justify-between gap-3 px-1">
           <div className="min-w-0">
-            <p className="font-mono text-xs uppercase tracking-wider text-accent">
+            <p className="font-sans text-xs font-medium uppercase tracking-wider text-accent">
               {label}
               {count > 1 ? ` · ${index + 1} / ${count}` : ""}
             </p>

@@ -55,7 +55,7 @@ export function HeroSection() {
                 aria-hidden="true"
                 className="h-2 w-2 rounded-full bg-accent animate-pulse"
               />
-              <span className="font-mono text-xs uppercase tracking-[0.12em] text-accent">
+              <span className="font-sans text-xs uppercase tracking-[0.12em] text-accent">
                 01 // {hero.status}
               </span>
             </div>
@@ -79,7 +79,7 @@ export function HeroSection() {
                 <span className="text-muted">·</span> {profile.title}
               </p>
               {hero.specialty ? (
-                <p className="font-mono text-xs tracking-wider text-accent-secondary">
+                <p className="font-sans text-xs tracking-wider text-accent-secondary">
                   {hero.specialty}
                 </p>
               ) : null}
@@ -156,7 +156,7 @@ export function HeroSection() {
             <div className="hero-up pt-1" style={delayStyle(4.6)}>
               <div className="inline-flex flex-wrap items-center gap-2 text-xs text-muted">
                 <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span className="font-mono uppercase tracking-wider text-foreground">
+                <span className="font-sans uppercase tracking-wider text-foreground">
                   Building
                 </span>
                 <span>
@@ -206,7 +206,7 @@ export function HeroSection() {
                       <p className="font-heading truncate text-xs leading-tight">
                         {profile.name}
                       </p>
-                      <p className="font-mono truncate text-[11px] opacity-80">
+                      <p className="font-sans truncate text-[11px] opacity-80">
                         {profile.location}
                       </p>
                     </div>
@@ -215,7 +215,7 @@ export function HeroSection() {
                 </div>
 
                 {/* Technical Caption Strip */}
-                <div className="flex items-center justify-between px-1 font-mono text-xs">
+                <div className="flex items-center justify-between px-1 font-sans text-xs">
                   <span className="uppercase tracking-wider text-muted">
                     SYS // ACTIVE
                   </span>
@@ -230,7 +230,7 @@ export function HeroSection() {
             {hero.badges[0] ? (
               <div className="animate-float-slow liquid-glass absolute -top-4 -right-3 hidden items-center gap-2 rounded-2xl px-3.5 py-2 shadow-xl sm:flex">
                 <span className="h-2 w-2 rounded-full bg-accent-secondary" />
-                <span className="font-mono text-xs font-medium text-foreground">
+                <span className="font-sans text-xs font-medium text-foreground">
                   {hero.badges[0]}
                 </span>
               </div>
@@ -239,7 +239,7 @@ export function HeroSection() {
             {hero.badges[1] ? (
               <div className="animate-float-slow-delay liquid-glass absolute -bottom-4 -left-3 hidden items-center gap-2 rounded-2xl px-3.5 py-2 shadow-xl sm:flex">
                 <span className="h-2 w-2 rounded-full bg-accent" />
-                <span className="font-mono text-xs font-medium text-foreground">
+                <span className="font-sans text-xs font-medium text-foreground">
                   {hero.badges[1]}
                 </span>
               </div>
@@ -257,7 +257,7 @@ export function HeroSection() {
           href="#stats"
           onClick={(event) => handleNavClick(event, "stats")}
           aria-label="Scroll to key metrics"
-          className="group inline-flex flex-col items-center gap-1.5 font-mono text-xs uppercase tracking-[0.16em] text-muted transition hover:text-foreground"
+          className="group inline-flex flex-col items-center gap-1.5 font-sans text-xs uppercase tracking-[0.16em] text-muted transition hover:text-foreground"
         >
           <span>Scroll</span>
           <ArrowDown

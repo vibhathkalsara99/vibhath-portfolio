@@ -243,7 +243,7 @@ export function Navbar() {
                     )}
                   >
                     <span className="font-heading">{section.label}</span>
-                    <span className="font-mono text-xs text-accent">
+                    <span className="font-sans text-xs font-medium text-accent">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
                   </motion.a>
@@ -251,7 +251,7 @@ export function Navbar() {
               })}
             </nav>
 
-            <div className="flex items-center justify-between border-t pt-4 text-xs font-mono text-muted" style={{ borderColor: "var(--cs-divider)" }}>
+            <div className="flex items-center justify-between border-t pt-4 font-sans text-xs font-medium text-muted" style={{ borderColor: "var(--cs-divider)" }}>
               <span>COPPER SLATE</span>
               <ThemeToggle />
             </div>

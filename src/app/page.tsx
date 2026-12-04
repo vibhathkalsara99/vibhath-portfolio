@@ -82,7 +82,7 @@ export default function HomePage() {
                     description={meta.summary}
                   />
                   <span
-                    className="shrink-0 rounded-full px-3 py-1 font-mono text-xs"
+                    className="shrink-0 rounded-full px-3 py-1 font-sans text-xs font-medium"
                     style={{
                       backgroundColor: "var(--cs-pill-bg)",
                       color: "var(--cs-pill-text)",

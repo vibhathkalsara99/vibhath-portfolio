@@ -99,8 +99,15 @@
    ========================================================================== */
 @layer base {
   html {
+    font-size: 105%;
     scroll-behavior: smooth;
     overflow-x: clip;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 110%;
+    }
   }
 
   body {
