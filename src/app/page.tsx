@@ -1,6 +1,7 @@
 import {
   EducationSection,
   HeroSection,
+  SkillsSection,
   StatsStrip,
 } from "@/components/sections";
 import { LiquidCard } from "@/components/ui/LiquidCard";
@@ -9,17 +10,12 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SECTIONS } from "@/config/site";
 import type { SectionId } from "@/types/portfolio";
 
-type UpcomingSectionId = Exclude<SectionId, "home" | "education">;
+type UpcomingSectionId = Exclude<SectionId, "home" | "education" | "skills">;
 
 const UPCOMING_PHASES: Record<
   UpcomingSectionId,
   { phase: string; summary: string }
 > = {
-  skills: {
-    phase: "Phase 4",
-    summary:
-      "Copper PCB Circuit Hub with 45° diagonal copper traces, glowing vias, animated pulses, and 6 liquid-glass skill category cards.",
-  },
   projects: {
     phase: "Phase 5",
     summary:
@@ -50,7 +46,7 @@ const UPCOMING_PHASES: Record<
 export default function HomePage() {
   const upcomingSections = SECTIONS.filter(
     (s): s is { id: UpcomingSectionId; label: string } =>
-      s.id !== "home" && s.id !== "education"
+      s.id !== "home" && s.id !== "education" && s.id !== "skills"
   );
 
   return (
@@ -62,6 +58,10 @@ export default function HomePage() {
 
       <section id="education" className="scroll-mt-24">
         <EducationSection />
+      </section>
+
+      <section id="skills" className="scroll-mt-24">
+        <SkillsSection />
       </section>
 
       {upcomingSections.map((section, idx) => {
@@ -76,7 +76,7 @@ export default function HomePage() {
               <LiquidCard className="p-6 sm:p-9">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <SectionHeading
-                    index={String(idx + 3).padStart(2, "0")}
+                    index={String(idx + 4).padStart(2, "0")}
                     eyebrow={`${section.label} · ${meta.phase}`}
                     title={`${section.label} Section`}
                     description={meta.summary}
