@@ -18,7 +18,7 @@ import type {
 export const profile: ProfileIdentity = {
   name: "Vibhath Kalsara",
   firstName: "Vibhath",
-  brand: "vibhath.dev",
+  brand: "Vibhath.Dev",
   title: "Full-Stack Software Engineer",
   tagline:
     "Engineering resilient web platforms, clean APIs, and tactile Next.js interfaces with industrial precision.",

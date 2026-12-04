@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Award, Compass, GraduationCap, Sparkles } from "lucide-react";
+import { Award, GraduationCap, Sparkles } from "lucide-react";
 import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SafeImage } from "@/components/ui/SafeImage";
@@ -123,24 +123,13 @@ export function EducationSection() {
   return (
     <div className="space-y-10 sm:space-y-14">
       <MotionReveal>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading
-            index="02"
-            eyebrow="Education & Roadmap"
-            title="Academic foundation & milestones."
-            description="A chronological look at my engineering journey—newest milestones at the top, lighting up as you scroll down the road."
-          />
-          <span
-            className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-sans text-xs"
-            style={{
-              backgroundColor: "var(--cs-tag-bg)",
-              color: "var(--cs-tag-text)",
-            }}
-          >
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{education.length} MILESTONES</span>
-          </span>
-        </div>
+        <SectionHeading
+          align="center"
+          index="02"
+          eyebrow="Education & Roadmap"
+          title="Academic foundation & milestones."
+          description="A chronological look at my engineering journey—newest milestones at the top, lighting up as you scroll down the road."
+        />
       </MotionReveal>
 
       {/* Road Map Container */}
@@ -156,10 +145,10 @@ export function EducationSection() {
               ↑
             </span>
             <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-sans text-[11px] uppercase tracking-[0.14em] text-accent">
+              <span className="font-sans text-xs font-medium uppercase tracking-[0.12em] text-accent">
                 Next Target
               </span>
-              <span className="font-heading text-sm font-semibold text-foreground">
+              <span className="font-heading text-sm font-semibold text-foreground sm:text-base">
                 {educationRoad.next}
               </span>
             </div>
@@ -217,7 +206,7 @@ export function EducationSection() {
 
         {/* Bottom Origin Marker */}
         <MotionReveal className="mt-8 flex md:justify-center">
-          <div className="liquid-glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 font-sans text-xs text-muted">
+          <div className="liquid-glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 font-sans text-xs text-muted sm:text-sm">
             <span
               aria-hidden="true"
               className="h-2 w-2 rounded-full bg-accent-secondary"
@@ -274,10 +263,10 @@ function EducationStopRow({
             : "md:order-1 md:items-end md:pr-2"
         )}
       >
-        <span className="font-heading text-3xl font-semibold tracking-[-0.03em] text-foreground/25 select-none lg:text-4xl">
+        <span className="font-heading text-4xl font-semibold tracking-[-0.03em] text-foreground/25 select-none lg:text-5xl">
           {stop.year}
         </span>
-        <span className="font-sans text-xs uppercase tracking-[0.12em] text-muted">
+        <span className="font-sans text-xs uppercase tracking-[0.12em] text-muted sm:text-sm">
           {stop.years}
         </span>
       </div>
@@ -326,12 +315,14 @@ function EducationStopRow({
 
                   {/* School & Qualification */}
                   <div className="space-y-1">
-                    <h3 className="font-heading text-lg leading-snug text-foreground sm:text-xl">
+                    <h3 className="font-heading text-xl leading-snug text-foreground sm:text-2xl">
                       {stop.school}
                     </h3>
-                    <p className="text-sm text-muted">{stop.qualification}</p>
+                    <p className="text-sm text-muted sm:text-[15px]">
+                      {stop.qualification}
+                    </p>
                     {stop.status ? (
-                      <p className="font-sans text-xs text-accent-secondary">
+                      <p className="font-sans text-xs font-medium text-accent-secondary sm:text-sm">
                         {stop.status}
                       </p>
                     ) : null}
@@ -380,10 +371,10 @@ function EducationStopRow({
                 }}
               >
                 <div className="flex items-baseline gap-2.5">
-                  <span className="font-heading text-2xl font-semibold tabular-nums text-accent sm:text-3xl">
+                  <span className="font-heading text-3xl font-semibold tabular-nums text-accent sm:text-4xl">
                     {stop.headline.value}
                   </span>
-                  <span className="font-sans text-xs uppercase tracking-wider text-muted">
+                  <span className="font-sans text-xs font-medium uppercase tracking-wider text-muted sm:text-sm">
                     {stop.headline.label}
                   </span>
                 </div>
@@ -437,7 +428,7 @@ function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
       className="space-y-3 border-t pt-4"
       style={{ borderColor: "var(--cs-divider)" }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 font-sans text-[11px] uppercase tracking-wider">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-sans text-xs font-medium uppercase tracking-wider">
         <span className="text-muted">Semester Progression</span>
         {hasDeansList ? (
           <span className="inline-flex items-center gap-1 text-accent">
@@ -467,7 +458,7 @@ function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
                   : "var(--cs-control-bg)",
               }}
             >
-              <span className="font-sans text-[11px] text-muted">
+              <span className="font-sans text-xs text-muted">
                 {t.term}
                 {t.deansList ? (
                   <span className="ml-0.5 text-accent" aria-label="Dean's List">
@@ -477,7 +468,7 @@ function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
               </span>
               <span
                 className={cn(
-                  "mt-0.5 font-heading text-sm font-semibold tabular-nums",
+                  "mt-0.5 font-heading text-sm font-semibold tabular-nums sm:text-base",
                   isRunning
                     ? "text-accent-secondary"
                     : t.deansList

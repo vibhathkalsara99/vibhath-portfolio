@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import { SECTIONS, siteConfig } from "@/config/site";
+import { SECTIONS } from "@/config/site";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useModalBack } from "@/hooks/useModalBack";
 import { cn } from "@/lib/cn";
@@ -103,22 +103,19 @@ export function Navbar() {
         <nav
           aria-label="Primary navigation"
           className={cn(
-            "liquid-glass relative mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-3.5 py-2 transition-all duration-300 sm:px-5",
+            "liquid-glass relative mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-4 py-2.5 transition-all duration-300 sm:px-6",
             scrolled && "shadow-xl"
           )}
         >
-          {/* Brand */}
+          {/* Brand Wordmark (Matches Intro Curtain Vibhath.Dev Logo) */}
           <a
             href="#home"
             onClick={(event) => handleNavigate(event, "home")}
-            className="relative z-10 flex min-w-0 items-center gap-2.5 text-foreground"
+            className="relative z-10 flex min-w-0 items-center text-foreground transition-opacity hover:opacity-90"
           >
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent animate-pulse"
-            />
-            <span className="font-heading truncate text-sm font-semibold tracking-[-0.02em] sm:text-base">
-              {siteConfig.brand}
+            <span className="font-heading truncate text-lg font-semibold tracking-[-0.03em] sm:text-xl">
+              Vibhath
+              <span className="copper-gradient-text">.Dev</span>
             </span>
           </a>
 
@@ -139,7 +136,7 @@ export function Navbar() {
                   onClick={(event) => handleNavigate(event, section.id)}
                   aria-current={isActive ? "true" : undefined}
                   className={cn(
-                    "relative rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                    "relative whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors",
                     isActive
                       ? "text-foreground"
                       : "text-muted hover:text-foreground"
@@ -213,8 +210,9 @@ export function Navbar() {
             aria-label="Mobile navigation"
           >
             <div className="flex items-center justify-between">
-              <span className="font-heading text-base font-semibold tracking-[-0.02em]">
-                {siteConfig.brand}
+              <span className="font-heading text-lg font-semibold tracking-[-0.03em] text-foreground">
+                Vibhath
+                <span className="copper-gradient-text">.Dev</span>
               </span>
               <button
                 type="button"
