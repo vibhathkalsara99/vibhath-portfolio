@@ -10,7 +10,6 @@ interface SectionHeadingProps {
 }
 
 export function SectionHeading({
-  index,
   eyebrow,
   title,
   description,
@@ -29,7 +28,7 @@ export function SectionHeading({
       )}
     >
       <p className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-accent sm:text-[13px]">
-        {index ? `${index} // ${eyebrow}` : eyebrow}
+        {eyebrow}
       </p>
       <h2 className="font-heading text-3xl font-semibold tracking-[-0.02em] text-foreground sm:text-4xl">
         {title}

@@ -28,19 +28,25 @@ import type {
   PhotoItem,
 } from "@/types/portfolio";
 
-type TierFilter = "All" | "Finalist" | "Semi-Finalist" | "Top Placings";
+type TierFilter =
+  | "All"
+  | "Finalist"
+  | "Semi-Finalist"
+  | "Top Placings"
+  | "Participant";
 
 const TIER_FILTERS: TierFilter[] = [
   "All",
   "Finalist",
   "Semi-Finalist",
   "Top Placings",
+  "Participant",
 ];
 
 function matchesTier(result: CompetitionResult, filter: TierFilter): boolean {
   if (filter === "All") return true;
   if (filter === "Top Placings") {
-    return result === "Top 10" || result === "Top 20" || result === "Participant";
+    return result === "Top 10" || result === "Top 20";
   }
   return result === filter;
 }
@@ -80,36 +86,6 @@ function getTierMeta(result: CompetitionResult) {
   }
 }
 
-function buildSummaryLine(items: CompetitionItem[]): string {
-  const champs = items.filter((c) => c.result === "Champion").length;
-  const finals = items.filter((c) => c.result === "Finalist").length;
-  const semis = items.filter((c) => c.result === "Semi-Finalist").length;
-  const leads = items.filter((c) => c.teamLead).length;
-
-  const parts: string[] = [];
-  if (champs > 0) {
-    parts.push(`${champs} ${champs === 1 ? "championship" : "championships"}`);
-  }
-  if (finals > 0) {
-    parts.push(`${finals} ${finals === 1 ? "final" : "finals"}`);
-  }
-  if (semis > 0) {
-    parts.push(`${semis} ${semis === 1 ? "semi-final" : "semi-finals"}`);
-  }
-  if (leads > 0) {
-    parts.push(`team lead in ${leads}`);
-  }
-
-  if (parts.length === 0) {
-    return `${items.length} competitions and engineering challenges so far.`;
-  }
-  if (parts.length === 1) {
-    return `${items.length} competitions so far: ${parts[0]}.`;
-  }
-  const last = parts.pop();
-  return `${items.length} competitions so far: ${parts.join(", ")}, and ${last}.`;
-}
-
 export function AchievementsSection() {
   const [activeFilter, setActiveFilter] = React.useState<TierFilter>("All");
   const [lightboxData, setLightboxData] = React.useState<{
@@ -125,59 +101,55 @@ export function AchievementsSection() {
   const railRef = React.useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
-  const champions = React.useMemo(
-    () => competitions.filter((item) => item.result === "Champion"),
-    []
+  const champions = competitions.filter((item) => item.result === "Champion");
+  const otherCompetitions = competitions.filter(
+    (item) => item.result !== "Champion"
   );
 
-  // Detect which competition photos exist on disk so Lightbox "view" triggers cleanly
+  const photoKeys = competitions.map((c) => c.photos[0]?.src ?? "").join("|");
+
+  // Detect which competition photos exist on disk so Lightbox "Zoom" triggers cleanly
   React.useEffect(() => {
     for (const item of competitions) {
       const firstSrc = item.photos[0]?.src;
-      if (!firstSrc || hasRealPhoto[item.id] !== undefined) continue;
+      if (!firstSrc || hasRealPhoto[firstSrc] !== undefined) continue;
       const img = new window.Image();
       img.onload = () => {
         setHasRealPhoto((prev) =>
-          prev[item.id] === true ? prev : { ...prev, [item.id]: true }
+          prev[firstSrc] === true ? prev : { ...prev, [firstSrc]: true }
         );
       };
       img.onerror = () => {
         setHasRealPhoto((prev) =>
-          prev[item.id] === false ? prev : { ...prev, [item.id]: false }
+          prev[firstSrc] === false ? prev : { ...prev, [firstSrc]: false }
         );
       };
       img.src = firstSrc;
     }
-  }, [hasRealPhoto]);
+  }, [hasRealPhoto, photoKeys]);
 
-  const otherCompetitions = React.useMemo(
-    () => competitions.filter((item) => item.result !== "Champion"),
-    []
-  );
-
-  const counts = React.useMemo(() => {
-    const map: Record<TierFilter, number> = {
-      All: otherCompetitions.length,
-      Finalist: 0,
-      "Semi-Finalist": 0,
-      "Top Placings": 0,
-    };
-    for (const c of otherCompetitions) {
-      if (c.result === "Finalist") map.Finalist += 1;
-      else if (c.result === "Semi-Finalist") map["Semi-Finalist"] += 1;
-      else map["Top Placings"] += 1;
-    }
-    return map;
-  }, [otherCompetitions]);
+  const counts: Record<TierFilter, number> = {
+    All: otherCompetitions.length,
+    Finalist: 0,
+    "Semi-Finalist": 0,
+    "Top Placings": 0,
+    Participant: 0,
+  };
+  for (const c of otherCompetitions) {
+    if (c.result === "Finalist") counts.Finalist += 1;
+    else if (c.result === "Semi-Finalist") counts["Semi-Finalist"] += 1;
+    else if (c.result === "Participant") counts.Participant += 1;
+    else counts["Top Placings"] += 1;
+  }
 
   const showSpotlight = champions.length > 0;
 
-  const deckItems = React.useMemo(() => {
-    if (activeFilter === "All") return otherCompetitions;
-    return otherCompetitions.filter((item) =>
-      matchesTier(item.result, activeFilter)
-    );
-  }, [activeFilter, otherCompetitions]);
+  const deckItems =
+    activeFilter === "All"
+      ? otherCompetitions
+      : otherCompetitions.filter((item) =>
+          matchesTier(item.result, activeFilter)
+        );
 
   const updateScrollEdges = React.useCallback(() => {
     const el = railRef.current;
@@ -216,8 +188,6 @@ export function AchievementsSection() {
     scrollToSection("projects");
   }, []);
 
-  const summaryText = React.useMemo(() => buildSummaryLine(competitions), []);
-
   return (
     <div className="space-y-8 sm:space-y-10">
       <MotionReveal>
@@ -226,27 +196,30 @@ export function AchievementsSection() {
           index="05"
           eyebrow="Achievements"
           title="Competitions & wins."
-          description={summaryText}
+          description="Inter-university hackathons, competitive programming, and startup challenges built and shipped under pressure."
         />
       </MotionReveal>
 
       {/* ==================== FEATURED CHAMPION SPOTLIGHT CARD(S) ==================== */}
       {showSpotlight ? (
         <div className="space-y-6">
-          {champions.map((champ) => (
-            <MotionReveal key={champ.id}>
-              <ChampionSpotlightCard
-                item={champ}
-                canOpenPhotos={Boolean(
-                  champ.photos.length > 0 && hasRealPhoto[champ.id]
-                )}
-                onViewProject={handleViewProject}
-                onOpenPhotos={(photos, label) =>
-                  setLightboxData({ photos, label })
-                }
-              />
-            </MotionReveal>
-          ))}
+          {champions.map((champ) => {
+            const firstSrc = champ.photos[0]?.src;
+            return (
+              <MotionReveal key={champ.id}>
+                <ChampionSpotlightCard
+                  item={champ}
+                  canOpenPhotos={Boolean(
+                    firstSrc && hasRealPhoto[firstSrc] !== false
+                  )}
+                  onViewProject={handleViewProject}
+                  onOpenPhotos={(photos, label) =>
+                    setLightboxData({ photos, label })
+                  }
+                />
+              </MotionReveal>
+            );
+          })}
         </div>
       ) : null}
 
@@ -336,24 +309,26 @@ export function AchievementsSection() {
           onScroll={updateScrollEdges}
           className="no-scrollbar -mt-2 flex snap-x snap-mandatory gap-5 overflow-x-auto pt-2 pb-3"
         >
-          {deckItems.map((item, idx) => (
-            <div
-              key={item.id}
-              className="flex w-[308px] shrink-0 snap-start sm:w-[356px]"
-            >
-              <PodiumDeckCard
-                item={item}
-                index={idx}
-                canOpenPhotos={Boolean(
-                  item.photos.length > 0 && hasRealPhoto[item.id]
-                )}
-                onViewProject={handleViewProject}
-                onOpenPhotos={(photos, label) =>
-                  setLightboxData({ photos, label })
-                }
-              />
-            </div>
-          ))}
+          {deckItems.map((item, idx) => {
+            const firstSrc = item.photos[0]?.src;
+            return (
+              <div
+                key={item.id}
+                className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
+              >
+                <PodiumDeckCard
+                  item={item}
+                  index={idx}
+                  canOpenPhotos={Boolean(
+                    firstSrc && hasRealPhoto[firstSrc] !== false
+                  )}
+                  onOpenPhotos={(photos, label) =>
+                    setLightboxData({ photos, label })
+                  }
+                />
+              </div>
+            );
+          })}
         </div>
       ) : null}
 
@@ -446,7 +421,7 @@ function ChampionSpotlightCard({
               <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3 py-1.5 font-sans text-xs font-medium text-white backdrop-blur-md transition group-hover:scale-105 group-hover:bg-black/85">
                 <Maximize2 className="h-3 w-3" aria-hidden="true" />
                 <span>
-                  view{item.photos.length > 1 ? ` · ${item.photos.length}` : ""}
+                  Zoom{item.photos.length > 1 ? ` · ${item.photos.length}` : ""}
                 </span>
               </span>
             ) : null}
@@ -557,7 +532,6 @@ interface PodiumDeckCardProps {
   item: CompetitionItem;
   index: number;
   canOpenPhotos: boolean;
-  onViewProject: (projectId: string) => void;
   onOpenPhotos: (photos: PhotoItem[], label: string) => void;
 }
 
@@ -565,19 +539,15 @@ function PodiumDeckCard({
   item,
   index,
   canOpenPhotos,
-  onViewProject,
   onOpenPhotos,
 }: PodiumDeckCardProps) {
   const { Icon, badgeStyle } = getTierMeta(item.result);
-  const linkedProject = item.projectId
-    ? projects.find((p) => p.id === item.projectId)
-    : undefined;
   const coverPhoto = item.photos[0];
 
   return (
-    <LiquidCard className="flex w-full flex-col justify-between p-4 sm:p-5">
+    <LiquidCard className="flex w-full flex-col p-4 sm:p-5">
       <div className="space-y-4">
-        {/* 16:10 Event Photo Header */}
+        {/* Large 16:10 Landscape Event Photo Header */}
         <div
           role={canOpenPhotos ? "button" : undefined}
           tabIndex={canOpenPhotos ? 0 : undefined}
@@ -611,8 +581,8 @@ function PodiumDeckCard({
           <SafeImage
             src={coverPhoto?.src}
             alt={coverPhoto?.alt ?? `${item.event} photo`}
-            width={1280}
-            height={800}
+            width={1600}
+            height={1000}
             className={cn(
               "h-full w-full object-cover transition-transform duration-500 select-none",
               canOpenPhotos && "group-hover:scale-[1.03]"
@@ -621,7 +591,7 @@ function PodiumDeckCard({
           />
 
           {/* Top-Left Placement & Team Lead Overlay Badges */}
-          <div className="pointer-events-none absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
+          <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
             <span
               className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-sans text-[11px] font-semibold backdrop-blur-md"
               style={badgeStyle}
@@ -638,19 +608,19 @@ function PodiumDeckCard({
             ) : null}
           </div>
 
-          {/* Bottom-Right View Lightbox Pill (when real image exists) */}
+          {/* Bottom-Right Zoom Lightbox Pill (when real image exists) */}
           {canOpenPhotos ? (
-            <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/70 px-2.5 py-1 font-sans text-xs font-medium text-white backdrop-blur-md transition group-hover:scale-105 group-hover:bg-black/85">
+            <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3 py-1 font-sans text-xs font-medium text-white backdrop-blur-md transition group-hover:scale-105 group-hover:bg-black/85">
               <Maximize2 className="h-3 w-3" aria-hidden="true" />
               <span>
-                view{item.photos.length > 1 ? ` · ${item.photos.length}` : ""}
+                Zoom{item.photos.length > 1 ? ` · ${item.photos.length}` : ""}
               </span>
             </span>
           ) : null}
         </div>
 
         {/* Event Title & Organiser */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 px-0.5">
           <div className="flex items-center justify-between gap-2">
             <p className="truncate font-sans text-xs font-semibold uppercase tracking-[0.08em] text-accent-secondary">
               {item.category}
@@ -659,37 +629,11 @@ function PodiumDeckCard({
               {item.year}
             </span>
           </div>
-          <h3 className="font-heading text-lg leading-snug font-semibold text-foreground">
+          <h3 className="font-heading text-lg leading-snug font-semibold text-foreground sm:text-xl">
             {item.event}
           </h3>
           <p className="font-sans text-sm text-muted">{item.organiser}</p>
         </div>
-      </div>
-
-      {/* Footer Action */}
-      <div
-        className="mt-4 flex items-center justify-between gap-2 border-t pt-3.5"
-        style={{ borderColor: "var(--cs-divider)" }}
-      >
-        {item.projectId ? (
-          <button
-            type="button"
-            onClick={() => onViewProject(item.projectId!)}
-            className="group/link inline-flex cursor-pointer items-center gap-1.5 font-sans text-xs font-semibold text-accent transition hover:opacity-85 sm:text-[13px]"
-          >
-            <span>
-              Built {linkedProject ? linkedProject.name : "Project"}
-            </span>
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform group-hover/link:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </button>
-        ) : (
-          <span className="font-sans text-xs text-muted">
-            Verified Competition Record
-          </span>
-        )}
       </div>
     </LiquidCard>
   );

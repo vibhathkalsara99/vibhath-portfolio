@@ -42,7 +42,7 @@ export function SkillsSection() {
           index="03"
           eyebrow="Skills & Tech Stack"
           title="What I engineer with."
-          description="Core languages, frameworks, databases, and cloud tooling connected across six engineering domains."
+          description="Core languages, frameworks, cloud & devops technologies & tools, I use to turn ideas into working solutions."
         />
       </MotionReveal>
 
@@ -373,9 +373,9 @@ function SkillGroupCard({
       className={cn(
         "h-full p-5 sm:p-6",
         highlighted &&
-          (tone === "copper"
-            ? "border-accent/60"
-            : "border-accent-secondary/60")
+        (tone === "copper"
+          ? "border-accent/60"
+          : "border-accent-secondary/60")
       )}
     >
       <div className="space-y-4">
@@ -411,33 +411,33 @@ function SkillGroupCard({
           )}
         </div>
 
-        {/* Technology Tiles Grid */}
-        <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        {/* 3-Column Icon-Above-Label Tile Grid */}
+        <ul className="grid grid-cols-3 gap-x-3 gap-y-4 pt-1">
           {group.items.map((item) => (
             <li
               key={item.name}
-              className="group/tile flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors hover:border-accent/45"
-              style={{
-                borderColor: "var(--cs-divider)",
-                backgroundColor: "var(--cs-control-bg)",
-              }}
+              className="group/tile flex flex-col items-center gap-2 text-center"
             >
               <span
                 className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                  "flex h-12 w-12 items-center justify-center rounded-xl border transition-all duration-200 group-hover/tile:-translate-y-0.5 group-hover/tile:border-accent/55",
                   tone === "copper"
                     ? "text-accent group-hover/tile:text-foreground"
                     : "text-accent-secondary group-hover/tile:text-foreground"
                 )}
+                style={{
+                  borderColor: "var(--cs-divider)",
+                  backgroundColor: "var(--cs-control-bg)",
+                }}
               >
                 <TechIcon
                   name={item.name}
                   icon={item.icon}
                   glyph={item.glyph}
-                  size={20}
+                  size={22}
                 />
               </span>
-              <span className="truncate font-sans text-sm font-medium text-foreground sm:text-[15px]">
+              <span className="w-full font-sans text-xs leading-tight font-medium text-muted transition-colors group-hover/tile:text-foreground sm:text-[13px]">
                 {item.short ?? item.name}
               </span>
             </li>

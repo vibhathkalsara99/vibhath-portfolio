@@ -198,189 +198,189 @@ export function EducationSection() {
             index="02"
             eyebrow="Education & Roadmap"
             title="Academic foundation & milestones."
-            description="Scroll to trace the path from school foundations to University of Moratuwa and my next target."
+            description="Where it started, where I am, and where I'm headed next."
           />
 
           {/* Main Full-Width Horizontal Roadmap Area */}
           <div>
-              {/* Top Origin Endpoint Connected Directly to Path Start */}
+            {/* Top Origin Endpoint Connected Directly to Path Start */}
+            <div
+              data-bg-clear="soft"
+              className="flex items-center justify-start"
+            >
+              <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-sans text-xs text-muted">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-accent-secondary"
+                />
+                <span className="font-semibold text-foreground">
+                  {educationRoad.start.year}
+                </span>
+                <span>·</span>
+                <span>{educationRoad.start.place}</span>
+              </div>
+            </div>
+
+            {/* Vertical Connector Dropping From 2014 Pill Into Start of Horizontal Track */}
+            <div className="relative h-5">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 -bottom-[18px] left-[18px] w-[2px] -translate-x-1/2"
+                style={{
+                  backgroundColor: "var(--cs-accent-secondary)",
+                  boxShadow: "0 0 10px rgba(56, 189, 248, 0.45)",
+                }}
+              />
+            </div>
+
+            {/* Horizontal Scroll-Filling Connected Path */}
+            <div className="relative flex h-9 items-center">
+              {/* Origin Junction Anchor Dot */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-[18px] z-10 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-accent-secondary"
+                style={{
+                  boxShadow: "0 0 10px rgba(56, 189, 248, 0.7)",
+                }}
+              />
+
               <div
-                data-bg-clear="soft"
-                className="flex items-center justify-start"
+                ref={hTrackRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 left-[18px] h-[3px] rounded-full"
+                style={{ backgroundColor: "var(--cs-divider)" }}
               >
-                <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-sans text-xs text-muted">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-accent-secondary"
-                  />
-                  <span className="font-semibold text-foreground">
-                    {educationRoad.start.year}
-                  </span>
-                  <span>·</span>
-                  <span>{educationRoad.start.place}</span>
-                </div>
-              </div>
-
-              {/* Vertical Connector Dropping From 2014 Pill Into Start of Horizontal Track */}
-              <div className="relative h-5">
                 <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 -bottom-[18px] left-[18px] w-[2px] -translate-x-1/2"
+                  ref={hFillRef}
+                  className="block h-full w-full origin-left rounded-full will-change-transform"
                   style={{
-                    backgroundColor: "var(--cs-accent-secondary)",
-                    boxShadow: "0 0 10px rgba(56, 189, 248, 0.45)",
+                    background:
+                      "linear-gradient(90deg, var(--cs-accent-secondary) 0%, var(--cs-accent) 100%)",
+                    transform: "scaleX(0)",
+                    boxShadow: "0 0 14px rgba(251, 146, 60, 0.5)",
+                  }}
+                />
+                <span
+                  ref={hHeadRef}
+                  className="absolute top-1/2 left-0 -ml-[7px] h-3.5 w-3.5 rounded-full border-2 border-white will-change-transform"
+                  style={{
+                    backgroundColor: "var(--cs-accent)",
+                    boxShadow: "0 0 16px rgba(251, 146, 60, 0.9)",
+                    transform: "translate3d(0px, -50%, 0)",
+                    opacity: 0.35,
                   }}
                 />
               </div>
 
-              {/* Horizontal Scroll-Filling Connected Path */}
-              <div className="relative flex h-9 items-center">
-                {/* Origin Junction Anchor Dot */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-[18px] z-10 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-accent-secondary"
-                  style={{
-                    boxShadow: "0 0 10px rgba(56, 189, 248, 0.7)",
-                  }}
-                />
+              {/* Highlighted Clickable Year Nodes Directly Above Each Card */}
+              {stops.map((stop, i) => {
+                const state = getCardState(i);
+                const isCurrent = state === "active";
+                const isLit = isCurrent || state === "passed";
+                const label = stop.current
+                  ? stop.years.replace(" – Present", "–Now")
+                  : stop.year;
 
-                <div
-                  ref={hTrackRef}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 left-[18px] h-[3px] rounded-full"
-                  style={{ backgroundColor: "var(--cs-divider)" }}
-                >
-                  <span
-                    ref={hFillRef}
-                    className="block h-full w-full origin-left rounded-full will-change-transform"
-                    style={{
-                      background:
-                        "linear-gradient(90deg, var(--cs-accent-secondary) 0%, var(--cs-accent) 100%)",
-                      transform: "scaleX(0)",
-                      boxShadow: "0 0 14px rgba(251, 146, 60, 0.5)",
-                    }}
-                  />
-                  <span
-                    ref={hHeadRef}
-                    className="absolute top-1/2 left-0 -ml-[7px] h-3.5 w-3.5 rounded-full border-2 border-white will-change-transform"
-                    style={{
-                      backgroundColor: "var(--cs-accent)",
-                      boxShadow: "0 0 16px rgba(251, 146, 60, 0.9)",
-                      transform: "translate3d(0px, -50%, 0)",
-                      opacity: 0.35,
-                    }}
-                  />
-                </div>
-
-                {/* Highlighted Clickable Year Nodes Directly Above Each Card */}
-                {stops.map((stop, i) => {
-                  const state = getCardState(i);
-                  const isCurrent = state === "active";
-                  const isLit = isCurrent || state === "passed";
-                  const label = stop.current
-                    ? stop.years.replace(" – Present", "–Now")
-                    : stop.year;
-
-                  return (
-                    <button
-                      key={stop.id}
-                      type="button"
-                      onClick={() => jumpToProgress(NODE_THRESHOLDS[i])}
-                      className="absolute top-1/2 z-10 cursor-pointer rounded-full px-3.5 py-1 font-sans text-xs font-semibold whitespace-nowrap tabular-nums transition-all duration-300"
-                      style={{
-                        left: `${NODE_POSITIONS[i]}%`,
-                        backgroundColor: isCurrent
-                          ? "var(--cs-accent)"
-                          : "var(--cs-bg)",
-                        color: isCurrent
-                          ? "#FFFFFF"
-                          : isLit
-                            ? "var(--cs-accent)"
-                            : "var(--cs-muted)",
-                        border: isLit
-                          ? "1.5px solid var(--cs-accent)"
-                          : "1px solid var(--cs-glass-border)",
-                        boxShadow: isCurrent
-                          ? "0 0 18px rgba(251, 146, 60, 0.65)"
-                          : "none",
-                        transform: isCurrent
-                          ? "translate(-50%, -50%) scale(1.08)"
-                          : "translate(-50%, -50%) scale(1)",
-                      }}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Vertical Drop Connectors from Year Nodes into the 3 Cards */}
-              <div className="grid grid-cols-3 gap-5">
-                {stops.map((stop, i) => {
-                  const state = getCardState(i);
-                  const lit = state === "active" || state === "passed";
-                  return (
-                    <div key={stop.id} className="flex justify-center">
-                      <span
-                        aria-hidden="true"
-                        className="h-6 w-[2px] transition-colors duration-300"
-                        style={{
-                          backgroundColor: lit
-                            ? "var(--cs-accent)"
-                            : "var(--cs-divider)",
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* All 3 Milestone Cards Side-by-Side in One Clean Row */}
-              <div className="grid grid-cols-3 items-stretch gap-5">
-                {stops.map((stop, i) => (
-                  <div
+                return (
+                  <button
                     key={stop.id}
+                    type="button"
                     onClick={() => jumpToProgress(NODE_THRESHOLDS[i])}
-                    className="flex cursor-pointer"
+                    className="absolute top-1/2 z-10 cursor-pointer rounded-full px-3.5 py-1 font-sans text-xs font-semibold whitespace-nowrap tabular-nums transition-all duration-300"
+                    style={{
+                      left: `${NODE_POSITIONS[i]}%`,
+                      backgroundColor: isCurrent
+                        ? "var(--cs-accent)"
+                        : "var(--cs-bg)",
+                      color: isCurrent
+                        ? "#FFFFFF"
+                        : isLit
+                          ? "var(--cs-accent)"
+                          : "var(--cs-muted)",
+                      border: isLit
+                        ? "1.5px solid var(--cs-accent)"
+                        : "1px solid var(--cs-glass-border)",
+                      boxShadow: isCurrent
+                        ? "0 0 18px rgba(251, 146, 60, 0.65)"
+                        : "none",
+                      transform: isCurrent
+                        ? "translate(-50%, -50%) scale(1.08)"
+                        : "translate(-50%, -50%) scale(1)",
+                    }}
                   >
-                    <MilestoneCard stop={stop} state={getCardState(i)} />
-                  </div>
-                ))}
-              </div>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
 
-              {/* Centered Next Target Pill Below Milestone Cards */}
-              <div
-                data-bg-clear="soft"
-                className="mt-7 flex items-center justify-center"
-              >
-                <button
-                  type="button"
-                  onClick={() => jumpToProgress(1)}
-                  className="liquid-glass inline-flex cursor-pointer items-center gap-3.5 rounded-full px-6 py-3 pl-4 transition-all duration-300 hover:scale-[1.02]"
-                  style={
-                    reachedNext
-                      ? {
-                          borderColor: "var(--cs-pill-border)",
-                          boxShadow: "0 0 24px rgba(251, 146, 60, 0.38)",
-                        }
-                      : undefined
-                  }
+            {/* Vertical Drop Connectors from Year Nodes into the 3 Cards */}
+            <div className="grid grid-cols-3 gap-5">
+              {stops.map((stop, i) => {
+                const state = getCardState(i);
+                const lit = state === "active" || state === "passed";
+                return (
+                  <div key={stop.id} className="flex justify-center">
+                    <span
+                      aria-hidden="true"
+                      className="h-6 w-[2px] transition-colors duration-300"
+                      style={{
+                        backgroundColor: lit
+                          ? "var(--cs-accent)"
+                          : "var(--cs-divider)",
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* All 3 Milestone Cards Side-by-Side in One Clean Row */}
+            <div className="grid grid-cols-3 items-stretch gap-5">
+              {stops.map((stop, i) => (
+                <div
+                  key={stop.id}
+                  onClick={() => jumpToProgress(NODE_THRESHOLDS[i])}
+                  className="flex cursor-pointer"
                 >
-                  <span
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sm"
-                    style={{ background: "var(--cs-btn-primary)" }}
-                    aria-hidden="true"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.5} />
-                  </span>
-                  <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                    Next Target
-                  </span>
-                  <span className="font-heading text-base font-semibold text-foreground">
-                    {educationRoad.next}
-                  </span>
-                </button>
-              </div>
+                  <MilestoneCard stop={stop} state={getCardState(i)} />
+                </div>
+              ))}
+            </div>
+
+            {/* Centered Next Target Pill Below Milestone Cards */}
+            <div
+              data-bg-clear="soft"
+              className="mt-7 flex items-center justify-center"
+            >
+              <button
+                type="button"
+                onClick={() => jumpToProgress(1)}
+                className="liquid-glass inline-flex cursor-pointer items-center gap-3.5 rounded-full px-6 py-3 pl-4 transition-all duration-300 hover:scale-[1.02]"
+                style={
+                  reachedNext
+                    ? {
+                      borderColor: "var(--cs-pill-border)",
+                      boxShadow: "0 0 24px rgba(251, 146, 60, 0.38)",
+                    }
+                    : undefined
+                }
+              >
+                <span
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sm"
+                  style={{ background: "var(--cs-btn-primary)" }}
+                  aria-hidden="true"
+                >
+                  <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.5} />
+                </span>
+                <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                  Next Target
+                </span>
+                <span className="font-heading text-base font-semibold text-foreground">
+                  {educationRoad.next}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -13,7 +13,6 @@ import type { SectionId } from "@/types/portfolio";
 
 export function Navbar() {
   const [active, setActive] = useState<SectionId>("home");
-  const [hovered, setHovered] = useState<SectionId | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const progressRef = useRef<HTMLSpanElement>(null);
@@ -95,8 +94,6 @@ export function Navbar() {
     scrollToSection(id);
   };
 
-  const highlighted = hovered ?? active;
-
   return (
     <>
       <header className="sticky top-0 z-40 px-3 pt-3 pb-2 sm:px-6 sm:pt-4">
@@ -119,30 +116,25 @@ export function Navbar() {
             </span>
           </a>
 
-          {/* Desktop Scroll-Spy Links with Sliding Pill */}
-          <div
-            className="relative z-10 hidden items-center gap-0.5 lg:flex"
-            onMouseLeave={() => setHovered(null)}
-          >
+          {/* Desktop Scroll-Spy Links with Sliding Active Pill */}
+          <div className="relative z-10 hidden items-center gap-0.5 lg:flex">
             {SECTIONS.map((section) => {
-              const isHighlighted = highlighted === section.id;
               const isActive = active === section.id;
 
               return (
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  onMouseEnter={() => setHovered(section.id)}
                   onClick={(event) => handleNavigate(event, section.id)}
                   aria-current={isActive ? "true" : undefined}
                   className={cn(
                     "relative whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors",
                     isActive
                       ? "text-foreground"
-                      : "text-muted hover:text-foreground"
+                      : "text-muted hover:bg-[var(--cs-hover-bg)] hover:text-foreground"
                   )}
                 >
-                  {isHighlighted ? (
+                  {isActive ? (
                     <motion.span
                       layoutId="nav-active-pill"
                       transition={{
@@ -150,7 +142,7 @@ export function Navbar() {
                         stiffness: 420,
                         damping: 34,
                       }}
-                      className="absolute inset-0 -z-10 rounded-full border border-[var(--cs-glass-border)]"
+                      className="absolute inset-0 -z-10 rounded-full border border-[var(--cs-pill-border)]"
                       style={{ backgroundColor: "var(--cs-pill-bg)" }}
                     />
                   ) : null}

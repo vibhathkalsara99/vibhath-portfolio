@@ -24,8 +24,8 @@ import { cn } from "@/lib/cn";
 import type { PhotoItem, ProjectItem } from "@/types/portfolio";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const SPINE_WIDTH = 72;
-const DECK_GAP = 12;
+const SPINE_WIDTH = 58;
+const DECK_GAP = 10;
 
 export function ProjectsSection() {
   const total = projects.length;
@@ -85,19 +85,20 @@ export function ProjectsSection() {
     ];
 
     for (const p of candidates) {
-      if (!p?.image?.src || hasRealImage[p.id] !== undefined) continue;
+      const src = p?.image?.src;
+      if (!src || hasRealImage[src] !== undefined) continue;
       const img = new window.Image();
       img.onload = () => {
         setHasRealImage((prev) =>
-          prev[p.id] === true ? prev : { ...prev, [p.id]: true }
+          prev[src] === true ? prev : { ...prev, [src]: true }
         );
       };
       img.onerror = () => {
         setHasRealImage((prev) =>
-          prev[p.id] === false ? prev : { ...prev, [p.id]: false }
+          prev[src] === false ? prev : { ...prev, [src]: false }
         );
       };
-      img.src = p.image.src;
+      img.src = src;
     }
   }, [index, total, hasRealImage]);
 
@@ -185,9 +186,9 @@ export function ProjectsSection() {
         <SectionHeading
           align="center"
           index="04"
-          eyebrow="Selected Projects"
+          eyebrow="Projects"
           title="Things I’ve architected & shipped."
-          description="Click any spine, swipe, or use the arrow keys to smoothly slide between builds."
+          description="Real-world software solutions crafted with clean architecture, automation, and modern web tech."
         />
       </MotionReveal>
 
@@ -201,12 +202,14 @@ export function ProjectsSection() {
         <div ref={deckRowRef} className="projects-deck-row">
           {projects.map((proj, idx) => {
             const active = idx === index;
-            const canZoom = Boolean(proj.image?.src && hasRealImage[proj.id]);
+            const canZoom = Boolean(
+              proj.image?.src && hasRealImage[proj.image.src]
+            );
             const slideOffset = idx < index ? "-18px" : "18px";
 
             return (
               <div
-                key={proj.id}
+                key={`${proj.id}-${idx}`}
                 data-active={active ? "true" : "false"}
                 className="liquid-glass projects-deck-panel rounded-3xl"
                 style={
@@ -215,7 +218,7 @@ export function ProjectsSection() {
                   } as React.CSSProperties
                 }
               >
-                {/* Layer 1: Collapsed Vertical Spine (always 72px wide, fades smoothly) */}
+                {/* Layer 1: Collapsed Vertical Spine (always 58px wide, fades smoothly) */}
                 <button
                   type="button"
                   role="tab"
@@ -223,7 +226,7 @@ export function ProjectsSection() {
                   aria-label={`Expand ${proj.name}`}
                   tabIndex={active ? -1 : 0}
                   onClick={() => selectProject(idx)}
-                  className="projects-deck-spine-layer group flex h-full cursor-pointer flex-col items-center justify-between px-2 py-5"
+                  className="projects-deck-spine-layer group flex h-full cursor-pointer flex-col items-center justify-between px-1.5 py-5"
                 >
                   <span className="font-sans text-xs font-semibold tracking-wider text-accent tabular-nums transition-transform duration-300 group-hover:scale-110">
                     {pad(idx + 1)}
@@ -231,7 +234,7 @@ export function ProjectsSection() {
 
                   <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
                     <span
-                      className="max-h-[300px] truncate font-heading text-sm font-semibold tracking-tight text-foreground/85 transition-colors duration-200 group-hover:text-foreground"
+                      className="max-h-[360px] truncate font-heading text-sm font-semibold tracking-tight text-foreground/85 transition-colors duration-200 group-hover:text-foreground"
                       style={{
                         writingMode: "vertical-rl",
                         transform: "rotate(180deg)",
@@ -260,7 +263,7 @@ export function ProjectsSection() {
                   role="tabpanel"
                   aria-label={proj.name}
                   aria-hidden={!active}
-                  className="projects-deck-detail-layer p-6 xl:p-7"
+                  className="projects-deck-detail-layer p-5 xl:p-6"
                   style={{
                     width: expandedWidth > 0 ? `${expandedWidth}px` : "100%",
                   }}
@@ -283,11 +286,13 @@ export function ProjectsSection() {
       <div className="space-y-3 lg:hidden" {...swipe}>
         {projects.map((proj, idx) => {
           const active = idx === index;
-          const canZoom = Boolean(proj.image?.src && hasRealImage[proj.id]);
+          const canZoom = Boolean(
+            proj.image?.src && hasRealImage[proj.image.src]
+          );
 
           return (
             <div
-              key={proj.id}
+              key={`mobile-${proj.id}-${idx}`}
               className="liquid-glass overflow-hidden rounded-2xl transition-colors duration-200"
               style={
                 active ? { borderColor: "var(--cs-pill-border)" } : undefined
@@ -378,7 +383,7 @@ export function ProjectsSection() {
           <div className="flex items-center gap-1.5" aria-hidden="true">
             {projects.map((p, i) => (
               <button
-                key={p.id}
+                key={`dot-${p.id}-${i}`}
                 type="button"
                 tabIndex={-1}
                 onClick={() => selectProject(i)}
@@ -450,7 +455,7 @@ function ExpandedProjectContent({
         {/* Left Column: Badges, Context, Title, Subtitle & Highlights */}
         <div className="min-w-0 flex-1 space-y-4">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
               <span
                 className="rounded-full px-2.5 py-0.5 font-sans text-xs font-semibold tabular-nums"
                 style={{
@@ -486,15 +491,16 @@ function ExpandedProjectContent({
             </p>
           </div>
 
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {project.built.map((point) => (
               <li
                 key={point}
-                className="flex items-start gap-2.5 font-sans text-sm leading-relaxed text-muted"
+                className="flex items-start gap-2.5 font-sans leading-snug text-muted"
+                style={{ fontSize: "14px" }}
               >
                 <span
                   aria-hidden="true"
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                 />
                 <span>{point}</span>
               </li>
@@ -502,7 +508,7 @@ function ExpandedProjectContent({
           </ul>
         </div>
 
-        {/* Right Column: Larger 16:10 Preview + Action Links Directly Underneath */}
+        {/* Right Column: Browser-Framed 16:10 Preview + Action Links Directly Underneath */}
         <div className="projects-deck-media">
           <div
             role={canZoom ? "button" : undefined}
@@ -511,106 +517,183 @@ function ExpandedProjectContent({
             onKeyDown={
               canZoom && isActive
                 ? (e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onOpenLightbox();
-                    }
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onOpenLightbox();
                   }
+                }
                 : undefined
             }
             aria-label={
               canZoom ? `Open full screenshot of ${project.name}` : undefined
             }
             className={cn(
-              "projects-deck-preview group relative overflow-hidden rounded-2xl border",
-              canZoom && "cursor-pointer"
+              "group overflow-hidden rounded-2xl border transition-colors duration-300",
+              canZoom && "cursor-pointer hover:border-accent/55"
             )}
             style={{
               borderColor: "var(--cs-glass-border)",
-              background: project.image?.bg ?? "var(--cs-control-bg)",
+              backgroundColor: "var(--cs-surface)",
+              boxShadow: "0 12px 26px -14px rgba(0, 0, 0, 0.35)",
             }}
           >
-            <SafeImage
-              src={project.image?.src}
-              alt={project.image?.alt ?? `${project.name} screenshot`}
-              width={project.image?.width ?? 1600}
-              height={project.image?.height ?? 1000}
-              className={cn(
-                "h-full w-full transition-transform duration-500 select-none",
-                fit === "contain" ? "object-contain p-1.5" : "object-cover",
-                canZoom && "group-hover:scale-[1.04]"
-              )}
-              style={
-                project.image?.position
-                  ? { objectPosition: project.image.position }
-                  : undefined
-              }
-              fallback={<CompactMockupFallback project={project} index={index} />}
-            />
+            {/* Copper Slate Browser Window Chrome */}
+            <div
+              aria-hidden="true"
+              className="flex h-7 items-center border-b px-3"
+              style={{
+                borderColor: "var(--cs-divider)",
+                backgroundColor: "var(--cs-control-bg)",
+              }}
+            >
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: "var(--cs-accent)" }}
+                />
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: "var(--cs-accent-secondary)" }}
+                />
+                <span
+                  className="h-2 w-2 rounded-full opacity-55"
+                  style={{ backgroundColor: "var(--cs-muted)" }}
+                />
+              </div>
+            </div>
 
-            {canZoom ? (
-              <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-1 font-sans text-xs font-medium text-white backdrop-blur-md transition group-hover:scale-105 group-hover:bg-black/80">
-                <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                <span>Zoom</span>
-              </span>
-            ) : null}
+            {/* Browser Viewport Screenshot */}
+            <div
+              className="projects-deck-preview relative overflow-hidden"
+              style={{
+                background: project.image?.bg ?? "var(--cs-control-bg)",
+              }}
+            >
+              <SafeImage
+                src={project.image?.src}
+                alt={project.image?.alt ?? `${project.name} screenshot`}
+                width={project.image?.width ?? 1600}
+                height={project.image?.height ?? 1000}
+                className={cn(
+                  "h-full w-full transition-transform duration-500 select-none",
+                  fit === "contain" ? "object-contain p-1.5" : "object-cover",
+                  canZoom && "group-hover:scale-[1.03]"
+                )}
+                style={
+                  project.image?.position
+                    ? { objectPosition: project.image.position }
+                    : undefined
+                }
+                fallback={<CompactMockupFallback project={project} index={index} />}
+              />
+
+              {canZoom ? (
+                <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-1 font-sans text-xs font-medium text-white backdrop-blur-md transition group-hover:scale-105 group-hover:bg-black/80">
+                  <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Zoom</span>
+                </span>
+              ) : null}
+            </div>
           </div>
 
-          {/* Live Demo & GitHub Action Buttons Underneath Preview */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {project.links.live ? (
+          {/* Live & GitHub Action Buttons Underneath Preview */}
+          {project.links.live &&
+          project.links.githubFrontend &&
+          project.links.githubBackend ? (
+            <div className="space-y-2.5">
+              {/* Upper Row: Frontend & Backend GitHub Buttons */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={project.links.githubFrontend}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={linkTabIndex}
+                  className="liquid-glass liquid-glass-interactive inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
+                >
+                  <GithubIcon className="h-4 w-4" />
+                  <span>Frontend</span>
+                </a>
+                <a
+                  href={project.links.githubBackend}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={linkTabIndex}
+                  className="liquid-glass liquid-glass-interactive inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
+                >
+                  <GithubIcon className="h-4 w-4" />
+                  <span>Backend</span>
+                </a>
+              </div>
+
+              {/* Lower Row: Full-Width Live Button */}
               <a
                 href={project.links.live}
                 target="_blank"
                 rel="noopener noreferrer"
                 tabIndex={linkTabIndex}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-sans text-xs font-semibold text-white shadow-md transition hover:scale-[1.02] sm:text-[13px]"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-sans text-xs font-semibold text-white shadow-md transition hover:scale-[1.02] sm:text-[13px]"
                 style={{ background: "var(--cs-btn-primary)" }}
               >
-                <span>Live Demo</span>
+                <span>Live</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-            ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2.5">
+              {project.links.live ? (
+                <a
+                  href={project.links.live}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={linkTabIndex}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-sans text-xs font-semibold text-white shadow-md transition hover:scale-[1.02] sm:text-[13px]"
+                  style={{ background: "var(--cs-btn-primary)" }}
+                >
+                  <span>Live</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
 
-            {project.links.github ? (
-              <a
-                href={project.links.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={linkTabIndex}
-                className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
-              >
-                <GithubIcon className="h-4 w-4" />
-                <span>Source Code</span>
-              </a>
-            ) : null}
+              {project.links.github ? (
+                <a
+                  href={project.links.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={linkTabIndex}
+                  className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
+                >
+                  <GithubIcon className="h-4 w-4" />
+                  <span>Source Code</span>
+                </a>
+              ) : null}
 
-            {project.links.githubFrontend ? (
-              <a
-                href={project.links.githubFrontend}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={linkTabIndex}
-                className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
-              >
-                <GithubIcon className="h-4 w-4" />
-                <span>Frontend</span>
-              </a>
-            ) : null}
+              {project.links.githubFrontend ? (
+                <a
+                  href={project.links.githubFrontend}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={linkTabIndex}
+                  className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
+                >
+                  <GithubIcon className="h-4 w-4" />
+                  <span>Frontend</span>
+                </a>
+              ) : null}
 
-            {project.links.githubBackend ? (
-              <a
-                href={project.links.githubBackend}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={linkTabIndex}
-                className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
-              >
-                <GithubIcon className="h-4 w-4" />
-                <span>Backend</span>
-              </a>
-            ) : null}
-          </div>
+              {project.links.githubBackend ? (
+                <a
+                  href={project.links.githubBackend}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={linkTabIndex}
+                  className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-medium text-foreground sm:text-[13px]"
+                >
+                  <GithubIcon className="h-4 w-4" />
+                  <span>Backend</span>
+                </a>
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
 

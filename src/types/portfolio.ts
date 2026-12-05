@@ -27,6 +27,7 @@ export interface ProfileIdentity {
     github: string;
     linkedin: string;
     cv?: string;
+    cvDevops?: string;
     twitter?: string;
   };
 }

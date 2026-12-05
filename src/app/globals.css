@@ -8,7 +8,7 @@
    Swap palettes anytime by updating these semantic CSS custom properties.
    ========================================================================== */
 :root {
-  --cs-bg: #f1f5f8;
+  --cs-bg: #eaeff4;
   --cs-surface: #ffffff;
   --cs-foreground: #0f172a;
   --cs-muted: #475569;
@@ -20,13 +20,13 @@
   --cs-orb-3: #fdba74;
 
   /* Liquid Glass Surface */
-  --cs-glass-bg: rgba(255, 255, 255, 0.68);
-  --cs-glass-border: rgba(255, 255, 255, 0.92);
-  --cs-glass-border-hover: rgba(194, 65, 12, 0.36);
-  --cs-specular: rgba(255, 255, 255, 0.98);
+  --cs-glass-bg: rgba(255, 255, 255, 0.82);
+  --cs-glass-border: rgba(15, 23, 42, 0.14);
+  --cs-glass-border-hover: rgba(194, 65, 12, 0.48);
+  --cs-specular: rgba(255, 255, 255, 0.95);
   --cs-glare: rgba(255, 255, 255, 0.68);
-  --cs-shadow: 0 14px 32px -16px rgba(15, 23, 42, 0.18);
-  --cs-divider: rgba(15, 23, 42, 0.1);
+  --cs-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.16), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --cs-divider: rgba(15, 23, 42, 0.12);
 
   /* Accents (Anodized Copper + Architectural Steel) */
   --cs-accent: #c2410c;
@@ -35,13 +35,14 @@
   --cs-accent-grad: linear-gradient(95deg, #c2410c 0%, #ea580c 45%, #0284c7 100%);
   --cs-btn-primary: linear-gradient(135deg, #c2410c, #ea580c);
 
-  /* Chips & Pills */
+  /* Chips, Pills & Interactive Controls */
   --cs-pill-bg: rgba(194, 65, 12, 0.11);
-  --cs-pill-border: rgba(194, 65, 12, 0.34);
+  --cs-pill-border: rgba(194, 65, 12, 0.38);
   --cs-pill-text: #9a3412;
-  --cs-tag-bg: rgba(2, 132, 199, 0.1);
+  --cs-tag-bg: rgba(2, 132, 199, 0.11);
   --cs-tag-text: #0369a1;
-  --cs-control-bg: rgba(255, 255, 255, 0.72);
+  --cs-control-bg: rgba(15, 23, 42, 0.048);
+  --cs-hover-bg: rgba(15, 23, 42, 0.085);
 }
 
 .dark {
@@ -79,6 +80,7 @@
   --cs-tag-bg: rgba(56, 189, 248, 0.14);
   --cs-tag-text: #7dd3fc;
   --cs-control-bg: rgba(255, 255, 255, 0.06);
+  --cs-hover-bg: rgba(255, 255, 255, 0.085);
 }
 
 @theme inline {
@@ -176,6 +178,18 @@
     border-color: var(--cs-glass-border-hover);
   }
 
+  /* Ensure nested glass buttons inside glass cards stay clearly defined in Light Mode */
+  :root:not(.dark) .liquid-glass .liquid-glass {
+    background-color: rgba(15, 23, 42, 0.045);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.12);
+  }
+
+  :root:not(.dark) .liquid-glass .liquid-glass.liquid-glass-interactive:hover {
+    background-color: rgba(194, 65, 12, 0.08);
+    border-color: var(--cs-glass-border-hover);
+  }
+
   .copper-gradient-text {
     background: var(--cs-accent-grad);
     -webkit-background-clip: text;
@@ -187,15 +201,15 @@
   .projects-deck-row {
     display: flex;
     align-items: stretch;
-    gap: 12px;
-    height: 500px;
+    gap: 10px;
+    height: 550px;
   }
 
   .projects-deck-panel {
     position: relative;
     overflow: hidden;
-    flex-basis: 72px;
-    min-width: 72px;
+    flex-basis: 58px;
+    min-width: 58px;
     flex-shrink: 0;
     will-change: flex-grow;
     transition:
@@ -220,7 +234,7 @@
   .projects-deck-spine-layer {
     position: absolute;
     inset: 0;
-    width: 72px;
+    width: 58px;
     transition: opacity 240ms ease;
   }
 
@@ -281,7 +295,7 @@
   .projects-deck-media {
     display: flex;
     flex-direction: column;
-    gap: 1.35rem;
+    gap: 1.5rem;
     width: 100%;
     flex-shrink: 0;
   }
@@ -296,21 +310,21 @@
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      gap: 1.75rem;
+      gap: 1.5rem;
     }
 
     .projects-deck-media {
-      width: 304px;
+      width: clamp(260px, 40%, 332px);
     }
   }
 
   @media (min-width: 1280px) {
     .projects-deck-body {
-      gap: 2.25rem;
+      gap: 1.75rem;
     }
 
     .projects-deck-media {
-      width: 356px;
+      width: clamp(290px, 40%, 352px);
     }
   }
 

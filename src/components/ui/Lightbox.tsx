@@ -77,7 +77,7 @@ export function Lightbox({
       {...swipe}
     >
       <div
-        className="liquid-glass relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl p-3 sm:p-4"
+        className="liquid-glass relative flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl p-3 sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Bar */}
@@ -107,11 +107,11 @@ export function Lightbox({
           <Image
             src={active.src}
             alt={active.alt}
-            width={1600}
-            height={1000}
+            width={1920}
+            height={1200}
             unoptimized
             draggable={false}
-            className="max-h-[72vh] w-auto max-w-full rounded-xl object-contain select-none"
+            className="max-h-[82vh] w-auto max-w-full rounded-xl object-contain select-none"
           />
 
           {count > 1 ? (

@@ -2,9 +2,13 @@
 
 import { useEffect, useRef } from "react";
 
+let modalSeq = 0;
+
 /**
  * Allows mobile users to press the browser Back button to close an open modal/lightbox
  * instead of navigating away from the portfolio.
+ * Defers history push by one macrotask so React 19 Strict Mode's synchronous
+ * dev double-mount cleanup doesn't queue a spurious `popstate` that immediately closes the modal.
  */
 export function useModalBack(open: boolean, onClose: () => void) {
   const onCloseRef = useRef(onClose);
@@ -16,22 +20,29 @@ export function useModalBack(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
 
-    const stateMarker = { portfolioModal: true };
+    const modalId = ++modalSeq;
+    let attached = false;
     let closedByPop = false;
-    window.history.pushState(stateMarker, "");
 
     const handlePopState = () => {
+      if (!attached) return;
       closedByPop = true;
       onCloseRef.current();
     };
 
-    window.addEventListener("popstate", handlePopState);
+    const timer = window.setTimeout(() => {
+      attached = true;
+      window.history.pushState({ portfolioModal: modalId }, "");
+      window.addEventListener("popstate", handlePopState);
+    }, 0);
+
     return () => {
+      window.clearTimeout(timer);
+      if (!attached) return;
       window.removeEventListener("popstate", handlePopState);
-      if (!closedByPop && window.history.state?.portfolioModal) {
+      if (!closedByPop && window.history.state?.portfolioModal === modalId) {
         window.history.back();
       }
     };
   }, [open]);
 }
-

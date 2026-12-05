@@ -39,7 +39,7 @@ export function HeroSection() {
                 className="h-2 w-2 rounded-full bg-accent animate-pulse"
               />
               <span className="font-sans text-xs uppercase tracking-[0.12em] text-accent">
-                01 // {hero.status}
+                {hero.status}
               </span>
             </div>
           </div>
@@ -58,8 +58,13 @@ export function HeroSection() {
 
             <div className="hero-up space-y-1.5" style={delayStyle(2)}>
               <p className="font-heading text-xl text-foreground sm:text-2xl">
-                <span className="text-accent">{hero.focus}</span>{" "}
-                <span className="text-muted">·</span> {profile.title}
+                {hero.focus.trim() ? (
+                  <>
+                    <span className="text-accent">{hero.focus}</span>{" "}
+                    <span className="text-muted">·</span>{" "}
+                  </>
+                ) : null}
+                {profile.title}
               </p>
               {hero.specialty ? (
                 <p className="font-sans text-sm font-medium tracking-wide text-accent-secondary">
@@ -77,20 +82,20 @@ export function HeroSection() {
             {hero.lead}
           </p>
 
-          {/* Primary Buttons & Social Links */}
+          {/* Single-Row Primary CTA, Resume Downloads & Social Links */}
           <div
-            className="hero-up flex flex-wrap items-center gap-3.5 pt-2"
+            className="hero-up flex flex-wrap items-center gap-2.5 pt-2 lg:flex-nowrap"
             style={delayStyle(4)}
           >
             <a
               href="#projects"
               onClick={(event) => handleNavClick(event, "projects")}
-              className="group inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.99] sm:text-base"
+              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.99]"
               style={{ background: "var(--cs-btn-primary)" }}
             >
               <span>View Projects</span>
               <ArrowRight
-                className="h-4 w-4 transition-transform group-hover:translate-x-0.5 sm:h-5 sm:w-5"
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
             </a>
@@ -99,37 +104,56 @@ export function HeroSection() {
               <a
                 href={profile.links.cv}
                 download
-                className="liquid-glass liquid-glass-interactive inline-flex items-center gap-2.5 rounded-2xl px-6 py-3.5 text-sm font-medium text-foreground sm:text-base"
+                className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-3.5 py-3 text-sm font-medium text-foreground"
               >
-                <Download className="h-4 w-4 text-accent sm:h-5 sm:w-5" aria-hidden="true" />
-                <span>Resume</span>
+                <Download
+                  className="h-4 w-4 text-accent"
+                  aria-hidden="true"
+                />
+                <span>SE Resume</span>
+              </a>
+            ) : null}
+
+            {profile.links.cvDevops ? (
+              <a
+                href={profile.links.cvDevops}
+                download
+                className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-3.5 py-3 text-sm font-medium text-foreground"
+              >
+                <Download
+                  className="h-4 w-4 text-accent-secondary"
+                  aria-hidden="true"
+                />
+                <span>DevOps Resume</span>
               </a>
             ) : null}
 
             <span
               aria-hidden="true"
-              className="mx-1 hidden h-7 w-px sm:inline-block"
+              className="mx-0.5 hidden h-7 w-px shrink-0 sm:inline-block"
               style={{ backgroundColor: "var(--cs-divider)" }}
             />
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2">
               <a
                 href={profile.links.github}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub profile"
-                className="liquid-glass liquid-glass-interactive inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground"
+                title="GitHub"
+                className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground"
               >
-                <GithubIcon className="h-5 w-5" />
+                <GithubIcon className="h-4.5 w-4.5" />
               </a>
               <a
                 href={profile.links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn profile"
-                className="liquid-glass liquid-glass-interactive inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground"
+                title="LinkedIn"
+                className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground"
               >
-                <LinkedinIcon className="h-5 w-5" />
+                <LinkedinIcon className="h-4.5 w-4.5" />
               </a>
             </div>
           </div>
@@ -142,7 +166,7 @@ export function HeroSection() {
         >
           <div
             data-bg-clear="portrait"
-            className="relative flex w-full items-center justify-center"
+            className="relative flex w-full items-center justify-center lg:translate-x-8 xl:translate-x-12"
             style={{ maxWidth: hero.photo.size ?? 560 }}
           >
             <PortraitBinaryField />
