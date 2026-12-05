@@ -1,4 +1,6 @@
 import {
+  AchievementsSection,
+  CertificationsSection,
   EducationSection,
   HeroSection,
   ProjectsSection,
@@ -13,23 +15,18 @@ import type { SectionId } from "@/types/portfolio";
 
 type UpcomingSectionId = Exclude<
   SectionId,
-  "home" | "education" | "skills" | "projects"
+  | "home"
+  | "education"
+  | "skills"
+  | "projects"
+  | "achievements"
+  | "certifications"
 >;
 
 const UPCOMING_PHASES: Record<
   UpcomingSectionId,
   { phase: string; summary: string }
 > = {
-  achievements: {
-    phase: "Phase 6",
-    summary:
-      "Tiered competition podium cards (Champion, Finalist, Semi-Finalist, Top Placings) with photo Lightbox and direct Project Deck links.",
-  },
-  certifications: {
-    phase: "Phase 6",
-    summary:
-      "Category-filtered horizontal Certifications carousel with full-screen view-only credential modal.",
-  },
   beyond: {
     phase: "Phase 7",
     summary:
@@ -48,7 +45,9 @@ export default function HomePage() {
       s.id !== "home" &&
       s.id !== "education" &&
       s.id !== "skills" &&
-      s.id !== "projects"
+      s.id !== "projects" &&
+      s.id !== "achievements" &&
+      s.id !== "certifications"
   );
 
   return (
@@ -70,6 +69,14 @@ export default function HomePage() {
         <ProjectsSection />
       </section>
 
+      <section id="achievements" className="scroll-mt-24">
+        <AchievementsSection />
+      </section>
+
+      <section id="certifications" className="scroll-mt-24">
+        <CertificationsSection />
+      </section>
+
       {upcomingSections.map((section, idx) => {
         const meta = UPCOMING_PHASES[section.id];
         return (
@@ -82,7 +89,7 @@ export default function HomePage() {
               <LiquidCard className="p-6 sm:p-9">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <SectionHeading
-                    index={String(idx + 5).padStart(2, "0")}
+                    index={String(idx + 7).padStart(2, "0")}
                     eyebrow={`${section.label} · ${meta.phase}`}
                     title={`${section.label} Section`}
                     description={meta.summary}

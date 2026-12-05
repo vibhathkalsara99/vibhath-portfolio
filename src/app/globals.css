@@ -340,6 +340,15 @@
     }
   }
 
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Lock-screen slide-up curtain physics */
   .intro-curtain {
     transition:

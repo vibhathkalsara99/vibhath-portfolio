@@ -342,33 +342,186 @@ export const projects: ProjectItem[] = [
 
 export const competitions: CompetitionItem[] = [
   {
-    id: "hackathon-placeholder",
+    id: "hackathon-champion",
     result: "Champion",
     teamLead: true,
-    event: "Inter-University Hackathon",
-    organiser: "Tech Society",
+    event: "Inter-University AI & Systems Hackathon",
+    organiser: "University Tech Society",
     category: "Software Engineering",
     year: 2026,
-    projectId: "project-alpha",
+    projectId: "project-gamma",
     /** Drop event photos at /public/images/competitions/<file>.jpg */
-    photos: [],
+    photos: [
+      {
+        src: "/images/competitions/champion-stage.jpg",
+        alt: "Inter-University AI & Systems Hackathon championship stage",
+        caption: "Champions podium moment",
+      },
+    ],
+  },
+  {
+    id: "cloud-finalist",
+    result: "Finalist",
+    teamLead: true,
+    event: "National Cloud Architecture Challenge",
+    organiser: "IEEE Student Branch",
+    category: "Cloud & Distributed Systems",
+    year: 2025,
+    projectId: "project-alpha",
+    photos: [
+      {
+        src: "/images/competitions/cloud-finalist.jpg",
+        alt: "National Cloud Architecture Challenge finals",
+        caption: "Finalist pitch & architecture demo",
+      },
+    ],
+  },
+  {
+    id: "fullstack-finalist",
+    result: "Finalist",
+    teamLead: false,
+    event: "HackX Product Innovation Sprint",
+    organiser: "Faculty of IT · UoM",
+    category: "Full-Stack Web",
+    year: 2025,
+    projectId: "project-beta",
+    photos: [
+      {
+        src: "/images/competitions/fullstack-finalist.jpg",
+        alt: "HackX Product Innovation Sprint finals",
+        caption: "Product demo on finals day",
+      },
+    ],
+  },
+  {
+    id: "algo-semifinalist",
+    result: "Semi-Finalist",
+    teamLead: false,
+    event: "CodeRush Algorithmic Olympiad",
+    organiser: "Computer Science Society",
+    category: "Algorithms & Data Structures",
+    year: 2025,
+    photos: [
+      {
+        src: "/images/competitions/algo-semifinalist.jpg",
+        alt: "CodeRush Algorithmic Olympiad",
+        caption: "Semi-finals algorithmic round",
+      },
+    ],
+  },
+  {
+    id: "coding-top10",
+    result: "Top 10",
+    teamLead: true,
+    event: "MoraXtreme 24-Hour Coding Marathon",
+    organiser: "IEEE Computer Society · UoM",
+    category: "Competitive Programming",
+    year: 2024,
+    photos: [
+      {
+        src: "/images/competitions/coding-top10.jpg",
+        alt: "MoraXtreme 24-Hour Coding Marathon",
+        caption: "Top 10 finish at MoraXtreme",
+      },
+    ],
+  },
+  {
+    id: "security-top20",
+    result: "Top 20",
+    teamLead: false,
+    event: "CyberShield Capture The Flag",
+    organiser: "Sri Lanka Cyber Security Guild",
+    category: "Security & Networking",
+    year: 2024,
+    photos: [
+      {
+        src: "/images/competitions/security-top20.jpg",
+        alt: "CyberShield Capture The Flag",
+        caption: "CTF security finals",
+      },
+    ],
   },
 ];
 
 export const certifications: CertificationItem[] = [
   {
-    id: "cert-placeholder",
-    title: "Cloud & Modern Web Architecture",
-    issuer: "Certification Issuer",
-    shortIssuer: "Cloud",
+    id: "cert-cloud-arch",
+    title: "Cloud Practitioner & Modern Infrastructure",
+    issuer: "Amazon Web Services",
+    shortIssuer: "AWS",
     category: "Cloud & Security",
     kind: "Certification",
     issued: "2026",
     description:
-      "Placeholder certification entry ready to be replaced with your verified credentials in Phase 6.",
-    topics: ["Cloud Infrastructure", "Security", "CI/CD"],
+      "Core AWS cloud architecture, IAM security fundamentals, serverless compute, and resilient deployment patterns.",
+    topics: ["AWS", "IAM", "VPC", "Serverless"],
     /** Drop certificate images at /public/certificates/<file>.png */
-    image: "/certificates/cert-placeholder.png",
+    image: "/certificates/cert-cloud-arch.png",
+  },
+  {
+    id: "cert-fullstack-ts",
+    title: "Full-Stack TypeScript & Next.js Engineering",
+    issuer: "Meta / Coursera",
+    shortIssuer: "Meta",
+    category: "Web & Programming",
+    kind: "Career Path",
+    issued: "2025",
+    description:
+      "End-to-end modern React architecture, server-rendered applications, REST/GraphQL APIs, and automated testing.",
+    topics: ["React", "Next.js", "TypeScript", "Testing"],
+    image: "/certificates/cert-fullstack-ts.png",
+  },
+  {
+    id: "cert-spring-backend",
+    title: "Microservices & Spring Boot Backend Systems",
+    issuer: "Oracle / University Track",
+    shortIssuer: "Java",
+    category: "Web & Programming",
+    kind: "Course",
+    issued: "2025",
+    description:
+      "Production Java services, Spring Security JWT auth, JPA relational modeling, and containerized REST workflows.",
+    topics: ["Java", "Spring Boot", "PostgreSQL", "Docker"],
+    image: "/certificates/cert-spring-backend.png",
+  },
+  {
+    id: "cert-networking-ccna",
+    title: "Enterprise Networking, Routing & Switching",
+    issuer: "Cisco Networking Academy",
+    shortIssuer: "Cisco",
+    category: "Networking",
+    kind: "Certification",
+    issued: "2025",
+    description:
+      "IPv4/IPv6 subnetting, VLAN switching, routing protocols, firewall policies, and enterprise network diagnostics.",
+    topics: ["TCP/IP", "Routing", "VLANs", "Network Security"],
+    image: "/certificates/cert-networking-ccna.png",
+  },
+  {
+    id: "cert-cyber-ops",
+    title: "Application Security & DevSecOps Foundations",
+    issuer: "Google Cloud Skills",
+    shortIssuer: "Google",
+    category: "Cloud & Security",
+    kind: "E-Certificate",
+    issued: "2025",
+    description:
+      "OWASP threat modeling, container hardening, secret management, and zero-trust API security pipelines.",
+    topics: ["OWASP", "Zero Trust", "Docker", "CI/CD"],
+    image: "/certificates/cert-cyber-ops.png",
+  },
+  {
+    id: "cert-ai-systems",
+    title: "Applied Machine Learning & LLM Workflows",
+    issuer: "DeepLearning.AI",
+    shortIssuer: "AI",
+    category: "AI & Data",
+    kind: "Course",
+    issued: "2026",
+    description:
+      "Supervised learning pipelines, vector retrieval systems, structured prompt engineering, and evaluation metrics.",
+    topics: ["Python", "RAG", "Embeddings", "Evaluation"],
+    image: "/certificates/cert-ai-systems.png",
   },
 ];
 
