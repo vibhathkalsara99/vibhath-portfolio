@@ -1,6 +1,7 @@
 import {
   EducationSection,
   HeroSection,
+  ProjectsSection,
   SkillsSection,
   StatsStrip,
 } from "@/components/sections";
@@ -10,17 +11,15 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SECTIONS } from "@/config/site";
 import type { SectionId } from "@/types/portfolio";
 
-type UpcomingSectionId = Exclude<SectionId, "home" | "education" | "skills">;
+type UpcomingSectionId = Exclude<
+  SectionId,
+  "home" | "education" | "skills" | "projects"
+>;
 
 const UPCOMING_PHASES: Record<
   UpcomingSectionId,
   { phase: string; summary: string }
 > = {
-  projects: {
-    phase: "Phase 5",
-    summary:
-      "Interactive split-view Projects Deck with keyboard/swipe switching, 16:10 screenshot Lightbox zoom, and tech stack chips.",
-  },
   achievements: {
     phase: "Phase 6",
     summary:
@@ -46,7 +45,10 @@ const UPCOMING_PHASES: Record<
 export default function HomePage() {
   const upcomingSections = SECTIONS.filter(
     (s): s is { id: UpcomingSectionId; label: string } =>
-      s.id !== "home" && s.id !== "education" && s.id !== "skills"
+      s.id !== "home" &&
+      s.id !== "education" &&
+      s.id !== "skills" &&
+      s.id !== "projects"
   );
 
   return (
@@ -64,6 +66,10 @@ export default function HomePage() {
         <SkillsSection />
       </section>
 
+      <section id="projects" className="scroll-mt-24">
+        <ProjectsSection />
+      </section>
+
       {upcomingSections.map((section, idx) => {
         const meta = UPCOMING_PHASES[section.id];
         return (
@@ -76,7 +82,7 @@ export default function HomePage() {
               <LiquidCard className="p-6 sm:p-9">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <SectionHeading
-                    index={String(idx + 4).padStart(2, "0")}
+                    index={String(idx + 5).padStart(2, "0")}
                     eyebrow={`${section.label} · ${meta.phase}`}
                     title={`${section.label} Section`}
                     description={meta.summary}

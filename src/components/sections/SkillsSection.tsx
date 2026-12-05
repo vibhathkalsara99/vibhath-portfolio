@@ -27,7 +27,7 @@ const COL_X = [194, 600, 1006] as const;
 
 export function SkillsSection() {
   const sectionRef = React.useRef<HTMLDivElement>(null);
-  const inView = useInView(sectionRef, { once: true, amount: 0.15 });
+  const inView = useInView(sectionRef, { once: true, amount: 0.08 });
   const reduced = useReducedMotion();
   const [hoveredCol, setHoveredCol] = React.useState<number | null>(null);
 
@@ -311,7 +311,16 @@ export function SkillsSection() {
         </div>
 
         {/* ==================== 24+ TECHNOLOGIES HUB BELOW BOTH ROWS ==================== */}
-        <MotionReveal delay={0.22} className="flex justify-center">
+        <motion.div
+          initial={reduced ? { opacity: 1 } : { opacity: 0, scale: 0.98 }}
+          animate={
+            inView || reduced
+              ? { opacity: 1, scale: 1 }
+              : { opacity: 0, scale: 0.98 }
+          }
+          transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          className="flex justify-center"
+        >
           <div data-bg-clear="soft" className="relative">
             <LiquidCard
               interactive={false}
@@ -342,7 +351,7 @@ export function SkillsSection() {
               </div>
             </LiquidCard>
           </div>
-        </MotionReveal>
+        </motion.div>
       </div>
     </div>
   );

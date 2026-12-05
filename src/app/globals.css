@@ -37,6 +37,7 @@
 
   /* Chips & Pills */
   --cs-pill-bg: rgba(194, 65, 12, 0.11);
+  --cs-pill-border: rgba(194, 65, 12, 0.34);
   --cs-pill-text: #9a3412;
   --cs-tag-bg: rgba(2, 132, 199, 0.1);
   --cs-tag-text: #0369a1;
@@ -73,6 +74,7 @@
 
   /* Chips & Pills */
   --cs-pill-bg: rgba(234, 88, 12, 0.2);
+  --cs-pill-border: rgba(251, 146, 60, 0.42);
   --cs-pill-text: #fdba74;
   --cs-tag-bg: rgba(56, 189, 248, 0.14);
   --cs-tag-text: #7dd3fc;
@@ -179,6 +181,163 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+
+  /* Compact Horizontal Expanding Projects Deck */
+  .projects-deck-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    height: 500px;
+  }
+
+  .projects-deck-panel {
+    position: relative;
+    overflow: hidden;
+    flex-basis: 72px;
+    min-width: 72px;
+    flex-shrink: 0;
+    will-change: flex-grow;
+    transition:
+      flex-grow 540ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 320ms ease,
+      background-color 320ms ease;
+  }
+
+  .projects-deck-panel[data-active="true"] {
+    flex-grow: 1;
+    border-color: var(--cs-pill-border);
+  }
+
+  .projects-deck-panel[data-active="false"] {
+    flex-grow: 0;
+  }
+
+  .projects-deck-panel[data-active="false"]:hover {
+    border-color: var(--cs-glass-border-hover);
+  }
+
+  .projects-deck-spine-layer {
+    position: absolute;
+    inset: 0;
+    width: 72px;
+    transition: opacity 240ms ease;
+  }
+
+  .projects-deck-panel[data-active="true"] .projects-deck-spine-layer {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+
+  .projects-deck-panel[data-active="false"] .projects-deck-spine-layer {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 260ms ease 180ms;
+  }
+
+  .projects-deck-detail-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    will-change: opacity, transform;
+  }
+
+  .projects-deck-panel[data-active="true"] .projects-deck-detail-layer {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    transition:
+      opacity 340ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+      transform 480ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
+  }
+
+  .projects-deck-panel[data-active="false"] .projects-deck-detail-layer {
+    opacity: 0;
+    transform: translate3d(var(--slide-offset, -12px), 0, 0);
+    pointer-events: none;
+    transition:
+      opacity 280ms ease 0ms,
+      transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 0ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .projects-deck-panel,
+    .projects-deck-spine-layer,
+    .projects-deck-detail-layer {
+      transition: none !important;
+    }
+  }
+
+  .projects-deck-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .projects-deck-media {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    width: 100%;
+    flex-shrink: 0;
+  }
+
+  .projects-deck-preview {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+  }
+
+  @media (min-width: 768px) {
+    .projects-deck-body {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.75rem;
+    }
+
+    .projects-deck-media {
+      width: 304px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .projects-deck-body {
+      gap: 2.25rem;
+    }
+
+    .projects-deck-media {
+      width: 356px;
+    }
+  }
+
+  /* Scroll-Driven Horizontal Alternating Education Roadmap (lg+) */
+  .edu-scroll-runway {
+    position: relative;
+  }
+
+  @media (min-width: 1024px) {
+    .edu-scroll-runway[data-reduced="false"] {
+      height: 225vh;
+    }
+
+    .edu-scroll-sticky {
+      position: sticky;
+      top: 76px;
+      height: calc(100vh - 84px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .edu-scroll-runway[data-reduced="true"] .edu-scroll-sticky {
+      position: relative;
+      top: 0;
+      height: auto;
+    }
   }
 
   /* Lock-screen slide-up curtain physics */

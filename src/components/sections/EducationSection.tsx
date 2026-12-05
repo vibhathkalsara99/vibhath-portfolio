@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Award, GraduationCap, Sparkles } from "lucide-react";
+import { ArrowDown, Award, GraduationCap, Sparkles } from "lucide-react";
 import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SafeImage } from "@/components/ui/SafeImage";
@@ -11,18 +11,32 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/cn";
 import type { EducationStop, GpaTerm } from "@/types/portfolio";
 
+type CardVisualState = "upcoming" | "active" | "passed";
+
+/**
+ * Exact horizontal centers (%) for the 3 equal-width milestone cards (grid-cols-3)
+ * and their matching scroll thresholds along the horizontal track.
+ */
+const NODE_POSITIONS = [16.67, 50, 83.33] as const;
+const NODE_THRESHOLDS = [0.17, 0.5, 0.83] as const;
+
 export function EducationSection() {
-  const trackWrapRef = React.useRef<HTMLDivElement>(null);
-  const litRailRef = React.useRef<HTMLSpanElement>(null);
-  const headDotRef = React.useRef<HTMLSpanElement>(null);
+  // Chronological left -> right order (2019 O/L -> 2022 A/L -> 2023–Present UoM)
+  const stops = React.useMemo(() => [...education].reverse(), []);
   const reduced = useReducedMotion();
 
-  // Smooth GPU-composited scroll progress along the vertical copper spine
+  const runwayRef = React.useRef<HTMLDivElement>(null);
+  const hFillRef = React.useRef<HTMLSpanElement>(null);
+  const hHeadRef = React.useRef<HTMLSpanElement>(null);
+  const hTrackRef = React.useRef<HTMLDivElement>(null);
+
+  const [stageIndex, setStageIndex] = React.useState(0); // 0=OL, 1=AL, 2=UoM, 3=Next Target
+  const [reachedNext, setReachedNext] = React.useState(false);
+
+  // Smooth GPU-composited scroll progress driving horizontal path + thin vertical loading bar
   React.useEffect(() => {
-    const wrapEl = trackWrapRef.current;
-    const railEl = litRailRef.current;
-    const headEl = headDotRef.current;
-    if (!wrapEl || !railEl || !headEl) return;
+    const runway = runwayRef.current;
+    if (!runway) return;
 
     let rafId = 0;
     let visible = false;
@@ -30,31 +44,59 @@ export function EducationSection() {
     let current = 0;
     let lastTime = 0;
     let lastTop = Number.NaN;
-    let lastHeight = 0;
     let lastMoveTime = 0;
+    let lastStage = -1;
+    let lastNext = false;
 
-    const applyProgress = (progress: number, height: number) => {
-      railEl.style.transform = `scaleY(${progress.toFixed(4)})`;
-      headEl.style.transform = `translate3d(-50%, ${(progress * height).toFixed(1)}px, 0)`;
-      headEl.style.opacity = Math.min(1, progress * 16).toFixed(3);
+    const applyVisuals = (p: number) => {
+      const trackWidth = hTrackRef.current?.clientWidth ?? 0;
+
+      if (hFillRef.current) {
+        hFillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+      }
+      if (hHeadRef.current) {
+        hHeadRef.current.style.transform = `translate3d(${(p * trackWidth).toFixed(1)}px, -50%, 0)`;
+        hHeadRef.current.style.opacity = Math.min(1, p * 20 + 0.35).toFixed(3);
+      }
+
+      let nextStage = 0;
+      if (p >= 0.94) nextStage = 3;
+      else if (p >= 0.67) nextStage = 2;
+      else if (p >= 0.34) nextStage = 1;
+      else nextStage = 0;
+
+      if (nextStage !== lastStage) {
+        lastStage = nextStage;
+        setStageIndex(nextStage);
+      }
+
+      const nextReached = p >= 0.94;
+      if (nextReached !== lastNext) {
+        lastNext = nextReached;
+        setReachedNext(nextReached);
+      }
     };
 
     const tick = (now: number) => {
       rafId = 0;
-      const rect = wrapEl.getBoundingClientRect();
-      const height = rect.height;
-      if (height <= 0) return;
+      const rect = runway.getBoundingClientRect();
+      const stickyOffset = 76;
+      const stickyHeight = window.innerHeight - 84;
+      const scrollable = Math.max(1, rect.height - stickyHeight);
 
-      const reach = window.innerHeight * 0.62 - rect.top;
-      const target = Math.max(0, Math.min(1, reach / height));
+      let target: number;
+      if (reduced || window.innerWidth < 1024) {
+        target = 1;
+      } else {
+        target = Math.max(
+          0,
+          Math.min(1, (stickyOffset - rect.top) / scrollable)
+        );
+      }
 
-      const moved =
-        Number.isNaN(lastTop) ||
-        Math.abs(rect.top - lastTop) > 0.25 ||
-        Math.abs(height - lastHeight) > 0.5;
+      const moved = Number.isNaN(lastTop) || Math.abs(rect.top - lastTop) > 0.25;
       if (moved) {
         lastTop = rect.top;
-        lastHeight = height;
         lastMoveTime = now;
       }
 
@@ -69,7 +111,7 @@ export function EducationSection() {
       }
 
       lastTime = now;
-      applyProgress(current, height);
+      applyVisuals(current);
 
       const settling = !reduced && Math.abs(target - current) >= 0.0005;
       const scrolling = !reduced && visible && now - lastMoveTime < 140;
@@ -91,15 +133,12 @@ export function EducationSection() {
         visible = entries[0]?.isIntersecting ?? false;
         if (visible) wake();
       },
-      { rootMargin: "240px 0px" }
+      { rootMargin: "260px 0px" }
     );
-    io.observe(wrapEl);
+    io.observe(runway);
 
-    const ro = new ResizeObserver(() => {
-      lastHeight = 0;
-      wake();
-    });
-    ro.observe(wrapEl);
+    const ro = new ResizeObserver(wake);
+    ro.observe(runway);
 
     const onScroll = () => {
       if (visible || !initialized) wake();
@@ -120,315 +159,471 @@ export function EducationSection() {
     };
   }, [reduced]);
 
-  return (
-    <div className="space-y-10 sm:space-y-14">
-      <MotionReveal>
-        <SectionHeading
-          align="center"
-          index="02"
-          eyebrow="Education & Roadmap"
-          title="Academic foundation & milestones."
-          description="A chronological look at my engineering journey—newest milestones at the top, lighting up as you scroll down the road."
-        />
-      </MotionReveal>
+  const jumpToProgress = React.useCallback((ratio: number) => {
+    const runway = runwayRef.current;
+    if (!runway || window.innerWidth < 1024) return;
+    const rect = runway.getBoundingClientRect();
+    const stickyOffset = 76;
+    const stickyHeight = window.innerHeight - 84;
+    const scrollable = Math.max(1, rect.height - stickyHeight);
+    const runwayTopDoc = rect.top + window.scrollY;
+    const targetY = Math.max(0, runwayTopDoc - stickyOffset + ratio * scrollable);
 
-      {/* Road Map Container */}
-      <div className="relative">
-        {/* Top Destination Beacon ("Next" Sign) */}
-        <MotionReveal className="mb-8 flex md:justify-center">
-          <div className="liquid-glass inline-flex items-center gap-3 rounded-full px-4 py-2 pl-3">
-            <span
-              className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white shadow-sm"
-              style={{ background: "var(--cs-btn-primary)" }}
-              aria-hidden="true"
-            >
-              ↑
-            </span>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <span className="font-sans text-xs font-medium uppercase tracking-[0.12em] text-accent">
-                Next Target
-              </span>
-              <span className="font-heading text-sm font-semibold text-foreground sm:text-base">
-                {educationRoad.next}
-              </span>
-            </div>
+    const lenis = window.__portfolioLenis;
+    if (lenis) {
+      lenis.scrollTo(targetY, { duration: 0.85 });
+      return;
+    }
+    window.scrollTo({ top: targetY, behavior: "smooth" });
+  }, []);
+
+  const getCardState = (idx: number): CardVisualState => {
+    if (reduced) return idx === stops.length - 1 ? "active" : "passed";
+    if (stageIndex === idx) return "active";
+    if (stageIndex > idx) return "passed";
+    return "upcoming";
+  };
+
+  return (
+    <div
+      ref={runwayRef}
+      data-reduced={reduced ? "true" : "false"}
+      className="edu-scroll-runway"
+    >
+      {/* ==================== DESKTOP PINNED SINGLE-VIEW: PATH ABOVE 3 CARDS (lg+) ==================== */}
+      <div className="edu-scroll-sticky hidden lg:flex">
+        <div className="space-y-7">
+          <SectionHeading
+            align="center"
+            index="02"
+            eyebrow="Education & Roadmap"
+            title="Academic foundation & milestones."
+            description="Scroll to trace the path from school foundations to University of Moratuwa and my next target."
+          />
+
+          {/* Main Full-Width Horizontal Roadmap Area */}
+          <div>
+              {/* Top Origin Endpoint Connected Directly to Path Start */}
+              <div
+                data-bg-clear="soft"
+                className="flex items-center justify-start"
+              >
+                <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-sans text-xs text-muted">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full bg-accent-secondary"
+                  />
+                  <span className="font-semibold text-foreground">
+                    {educationRoad.start.year}
+                  </span>
+                  <span>·</span>
+                  <span>{educationRoad.start.place}</span>
+                </div>
+              </div>
+
+              {/* Vertical Connector Dropping From 2014 Pill Into Start of Horizontal Track */}
+              <div className="relative h-5">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 -bottom-[18px] left-[18px] w-[2px] -translate-x-1/2"
+                  style={{
+                    backgroundColor: "var(--cs-accent-secondary)",
+                    boxShadow: "0 0 10px rgba(56, 189, 248, 0.45)",
+                  }}
+                />
+              </div>
+
+              {/* Horizontal Scroll-Filling Connected Path */}
+              <div className="relative flex h-9 items-center">
+                {/* Origin Junction Anchor Dot */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-[18px] z-10 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-accent-secondary"
+                  style={{
+                    boxShadow: "0 0 10px rgba(56, 189, 248, 0.7)",
+                  }}
+                />
+
+                <div
+                  ref={hTrackRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-0 left-[18px] h-[3px] rounded-full"
+                  style={{ backgroundColor: "var(--cs-divider)" }}
+                >
+                  <span
+                    ref={hFillRef}
+                    className="block h-full w-full origin-left rounded-full will-change-transform"
+                    style={{
+                      background:
+                        "linear-gradient(90deg, var(--cs-accent-secondary) 0%, var(--cs-accent) 100%)",
+                      transform: "scaleX(0)",
+                      boxShadow: "0 0 14px rgba(251, 146, 60, 0.5)",
+                    }}
+                  />
+                  <span
+                    ref={hHeadRef}
+                    className="absolute top-1/2 left-0 -ml-[7px] h-3.5 w-3.5 rounded-full border-2 border-white will-change-transform"
+                    style={{
+                      backgroundColor: "var(--cs-accent)",
+                      boxShadow: "0 0 16px rgba(251, 146, 60, 0.9)",
+                      transform: "translate3d(0px, -50%, 0)",
+                      opacity: 0.35,
+                    }}
+                  />
+                </div>
+
+                {/* Highlighted Clickable Year Nodes Directly Above Each Card */}
+                {stops.map((stop, i) => {
+                  const state = getCardState(i);
+                  const isCurrent = state === "active";
+                  const isLit = isCurrent || state === "passed";
+                  const label = stop.current
+                    ? stop.years.replace(" – Present", "–Now")
+                    : stop.year;
+
+                  return (
+                    <button
+                      key={stop.id}
+                      type="button"
+                      onClick={() => jumpToProgress(NODE_THRESHOLDS[i])}
+                      className="absolute top-1/2 z-10 cursor-pointer rounded-full px-3.5 py-1 font-sans text-xs font-semibold whitespace-nowrap tabular-nums transition-all duration-300"
+                      style={{
+                        left: `${NODE_POSITIONS[i]}%`,
+                        backgroundColor: isCurrent
+                          ? "var(--cs-accent)"
+                          : "var(--cs-bg)",
+                        color: isCurrent
+                          ? "#FFFFFF"
+                          : isLit
+                            ? "var(--cs-accent)"
+                            : "var(--cs-muted)",
+                        border: isLit
+                          ? "1.5px solid var(--cs-accent)"
+                          : "1px solid var(--cs-glass-border)",
+                        boxShadow: isCurrent
+                          ? "0 0 18px rgba(251, 146, 60, 0.65)"
+                          : "none",
+                        transform: isCurrent
+                          ? "translate(-50%, -50%) scale(1.08)"
+                          : "translate(-50%, -50%) scale(1)",
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Vertical Drop Connectors from Year Nodes into the 3 Cards */}
+              <div className="grid grid-cols-3 gap-5">
+                {stops.map((stop, i) => {
+                  const state = getCardState(i);
+                  const lit = state === "active" || state === "passed";
+                  return (
+                    <div key={stop.id} className="flex justify-center">
+                      <span
+                        aria-hidden="true"
+                        className="h-6 w-[2px] transition-colors duration-300"
+                        style={{
+                          backgroundColor: lit
+                            ? "var(--cs-accent)"
+                            : "var(--cs-divider)",
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* All 3 Milestone Cards Side-by-Side in One Clean Row */}
+              <div className="grid grid-cols-3 items-stretch gap-5">
+                {stops.map((stop, i) => (
+                  <div
+                    key={stop.id}
+                    onClick={() => jumpToProgress(NODE_THRESHOLDS[i])}
+                    className="flex cursor-pointer"
+                  >
+                    <MilestoneCard stop={stop} state={getCardState(i)} />
+                  </div>
+                ))}
+              </div>
+
+              {/* Centered Next Target Pill Below Milestone Cards */}
+              <div
+                data-bg-clear="soft"
+                className="mt-7 flex items-center justify-center"
+              >
+                <button
+                  type="button"
+                  onClick={() => jumpToProgress(1)}
+                  className="liquid-glass inline-flex cursor-pointer items-center gap-3.5 rounded-full px-6 py-3 pl-4 transition-all duration-300 hover:scale-[1.02]"
+                  style={
+                    reachedNext
+                      ? {
+                          borderColor: "var(--cs-pill-border)",
+                          boxShadow: "0 0 24px rgba(251, 146, 60, 0.38)",
+                        }
+                      : undefined
+                  }
+                >
+                  <span
+                    className="flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sm"
+                    style={{ background: "var(--cs-btn-primary)" }}
+                    aria-hidden="true"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  </span>
+                  <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                    Next Target
+                  </span>
+                  <span className="font-heading text-base font-semibold text-foreground">
+                    {educationRoad.next}
+                  </span>
+                </button>
+              </div>
           </div>
+        </div>
+      </div>
+
+      {/* ==================== MOBILE / TABLET COMPACT VERTICAL ROADMAP (< lg) ==================== */}
+      <div className="space-y-8 lg:hidden">
+        <MotionReveal>
+          <SectionHeading
+            align="center"
+            index="02"
+            eyebrow="Education & Roadmap"
+            title="Academic foundation & milestones."
+            description="A chronological look at my engineering journey from school foundations to University of Moratuwa."
+          />
         </MotionReveal>
 
-        {/* Scroll-Lit Vertical Spine + Milestone Stops */}
-        <div ref={trackWrapRef} className="relative py-2">
-          {/* Base Unlit Rail (left on mobile, center on md+) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 bottom-0 left-5 w-[2px] -translate-x-1/2 md:left-1/2"
-            style={{ backgroundColor: "var(--cs-divider)" }}
-          >
-            {/* Copper-to-Steel Illuminated Rail */}
-            <span
-              ref={litRailRef}
-              className="block h-full w-full origin-top will-change-transform"
-              style={{
-                background:
-                  "linear-gradient(180deg, var(--cs-accent) 0%, var(--cs-accent-secondary) 100%)",
-                transform: "scaleY(0)",
-                boxShadow: "0 0 14px rgba(251, 146, 60, 0.45)",
-              }}
-            />
-
-            {/* Traveling Beacon Dot */}
-            <span
-              ref={headDotRef}
-              className="absolute top-0 left-1/2 h-3.5 w-3.5 rounded-full border-2 border-white will-change-transform"
-              style={{
-                backgroundColor: "var(--cs-accent)",
-                boxShadow: "0 0 18px rgba(251, 146, 60, 0.85)",
-                opacity: 0,
-                transform: "translate3d(-50%, 0px, 0)",
-              }}
-            />
-          </div>
-
-          {/* Education Stop Cards */}
-          <ol className="relative space-y-8 sm:space-y-12">
-            {education.map((stop, idx) => {
-              const isLeftOnDesktop = idx % 2 === 0;
-              return (
-                <EducationStopRow
-                  key={stop.id}
-                  stop={stop}
-                  isLeftOnDesktop={isLeftOnDesktop}
-                  index={idx}
-                />
-              );
-            })}
-          </ol>
-        </div>
-
-        {/* Bottom Origin Marker */}
-        <MotionReveal className="mt-8 flex md:justify-center">
-          <div className="liquid-glass inline-flex items-center gap-2.5 rounded-full px-4 py-2 font-sans text-xs text-muted sm:text-sm">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-accent-secondary"
-            />
+        <div className="flex justify-center">
+          <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-sans text-xs text-muted">
+            <span className="h-2 w-2 rounded-full bg-accent-secondary" />
             <span className="font-semibold text-foreground">
               {educationRoad.start.year}
             </span>
             <span>·</span>
             <span>{educationRoad.start.place}</span>
           </div>
-        </MotionReveal>
+        </div>
+
+        <ol className="relative space-y-5 pl-6">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 bottom-2 left-2 w-[2px] rounded-full"
+            style={{
+              background:
+                "linear-gradient(180deg, var(--cs-accent-secondary) 0%, var(--cs-accent) 100%)",
+            }}
+          />
+          {stops.map((stop, idx) => (
+            <li key={stop.id} className="relative">
+              <span
+                aria-hidden="true"
+                className="absolute top-5 -left-[21px] h-3 w-3 rounded-full border-2 border-accent bg-background"
+              />
+              <MotionReveal delay={idx * 0.06}>
+                <MilestoneCard stop={stop} state="active" />
+              </MotionReveal>
+            </li>
+          ))}
+        </ol>
+
+        <div className="flex justify-center">
+          <div className="liquid-glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 pl-3.5">
+            <span
+              className="flex h-7 w-7 items-center justify-center rounded-full text-white"
+              style={{ background: "var(--cs-btn-primary)" }}
+              aria-hidden="true"
+            >
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.5} />
+            </span>
+            <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+              Next Target
+            </span>
+            <span className="font-heading text-base font-semibold text-foreground">
+              {educationRoad.next}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-interface EducationStopRowProps {
+interface MilestoneCardProps {
   stop: EducationStop;
-  isLeftOnDesktop: boolean;
-  index: number;
+  state: CardVisualState;
 }
 
-function EducationStopRow({
-  stop,
-  isLeftOnDesktop,
-  index,
-}: EducationStopRowProps) {
+function MilestoneCard({ stop, state }: MilestoneCardProps) {
+  const isCurrent = state === "active";
+  const isLit = isCurrent || state === "passed";
+  // Proportionally scale user's configured logo size cleanly for the 3-card row
+  const scaledLogoSize = Math.max(
+    48,
+    Math.min(68, Math.round((stop.logo?.size ?? 84) * 0.62))
+  );
+
   return (
-    <li className="relative grid grid-cols-1 items-start md:grid-cols-2 md:gap-12">
-      {/* Center / Left Spine Node Dot */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute top-7 left-5 z-20 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full border-2 md:left-1/2",
-          stop.current
-            ? "border-accent bg-background shadow-[0_0_16px_rgba(251,146,60,0.65)]"
-            : "border-accent-secondary bg-background"
-        )}
-      >
-        <span
-          className={cn(
-            "h-1.5 w-1.5 rounded-full",
-            stop.current ? "bg-accent animate-pulse" : "bg-accent-secondary"
-          )}
-        />
-      </span>
+    <LiquidCard
+      interactive={false}
+      className="flex w-full flex-col justify-between p-5 transition-all duration-300"
+      style={{
+        opacity: isCurrent ? 1 : state === "passed" ? 0.88 : 0.48,
+        transform: isCurrent ? "translateY(-4px)" : "translateY(0px)",
+        borderColor: isCurrent
+          ? "var(--cs-pill-border)"
+          : isLit
+            ? "var(--cs-glass-border)"
+            : "var(--cs-divider)",
+        boxShadow: isCurrent
+          ? "0 14px 32px -14px rgba(234, 88, 12, 0.34), var(--cs-shadow)"
+          : undefined,
+      }}
+    >
+      <div className="space-y-3.5">
+        {/* Header: Badges + School Info on Left, Scaled Institution Logo on Right */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="rounded-lg px-2 py-0.5 font-sans text-[11px] font-medium uppercase tracking-wider"
+                style={{
+                  backgroundColor: "var(--cs-tag-bg)",
+                  color: "var(--cs-tag-text)",
+                }}
+              >
+                {stop.level}
+              </span>
 
-      {/* Desktop Opposite-Side Year Landmark */}
-      <div
-        className={cn(
-          "hidden pt-5 md:flex md:flex-col",
-          isLeftOnDesktop
-            ? "md:order-2 md:items-start md:pl-2"
-            : "md:order-1 md:items-end md:pr-2"
-        )}
-      >
-        <span className="font-heading text-4xl font-semibold tracking-[-0.03em] text-foreground/25 select-none lg:text-5xl">
-          {stop.year}
-        </span>
-        <span className="font-sans text-xs uppercase tracking-[0.12em] text-muted sm:text-sm">
-          {stop.years}
-        </span>
-      </div>
-
-      {/* Liquid Glass Milestone Card */}
-      <div
-        className={cn(
-          "pl-12 md:pl-0",
-          isLeftOnDesktop ? "md:order-1 md:pr-2" : "md:order-2 md:pl-2"
-        )}
-      >
-        <MotionReveal delay={index * 0.08}>
-          <LiquidCard className="p-5 sm:p-6">
-            <div className="space-y-4">
-              {/* Header: Badges + School Info on Left, Logo Aligned Independently on Right */}
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0 flex-1 space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className="rounded-lg px-2.5 py-1 font-sans text-[11px] font-medium uppercase tracking-wider"
-                      style={{
-                        backgroundColor: "var(--cs-tag-bg)",
-                        color: "var(--cs-tag-text)",
-                      }}
-                    >
-                      {stop.level}
-                    </span>
-
-                    {stop.current ? (
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-sans text-[11px] font-semibold uppercase tracking-wider"
-                        style={{
-                          backgroundColor: "var(--cs-pill-bg)",
-                          color: "var(--cs-pill-text)",
-                        }}
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                        Now
-                      </span>
-                    ) : null}
-
-                    <span className="font-sans text-xs text-muted md:hidden">
-                      {stop.years}
-                    </span>
-                  </div>
-
-                  {/* School & Qualification */}
-                  <div className="space-y-1">
-                    <h3 className="font-heading text-xl leading-snug text-foreground sm:text-2xl">
-                      {stop.school}
-                    </h3>
-                    <p className="text-sm text-muted sm:text-[15px]">
-                      {stop.qualification}
-                    </p>
-                    {stop.status ? (
-                      <p className="font-sans text-xs font-medium text-accent-secondary sm:text-sm">
-                        {stop.status}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                {/* Institution Logo or Clean Emblem (scales independently without pushing text down) */}
-                <div
-                  className="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border p-1.5"
+              {stop.current ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-wider"
                   style={{
-                    width: stop.logo?.size ?? 64,
-                    height: stop.logo?.size ?? 64,
-                    borderColor: "var(--cs-glass-border)",
-                    backgroundColor: "var(--cs-control-bg)",
+                    backgroundColor: "var(--cs-pill-bg)",
+                    color: "var(--cs-pill-text)",
                   }}
                 >
-                  <SafeImage
-                    src={stop.logo?.src}
-                    alt={stop.logo?.alt ?? `${stop.school} logo`}
-                    width={stop.logo?.width ?? 120}
-                    height={stop.logo?.height ?? 120}
-                    className="h-full w-full object-contain"
-                    fallback={
-                      stop.current ? (
-                        <GraduationCap
-                          className="h-6 w-6 text-accent"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Award
-                          className="h-6 w-6 text-accent-secondary"
-                          aria-hidden="true"
-                        />
-                      )
-                    }
-                  />
-                </div>
-              </div>
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                  Now
+                </span>
+              ) : null}
 
-              {/* Headline Result Callout */}
-              <div
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"
+              <span className="font-sans text-xs text-muted lg:hidden">
+                {stop.years}
+              </span>
+            </div>
+
+            <div className="space-y-0.5">
+              <h3 className="font-heading text-lg leading-snug font-semibold text-foreground">
+                {stop.school}
+              </h3>
+              <p className="font-sans text-xs text-muted sm:text-[13px]">
+                {stop.qualification}
+              </p>
+              {stop.status ? (
+                <p className="font-sans text-xs font-medium text-accent-secondary">
+                  {stop.status}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div
+            className="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl border p-1.5"
+            style={{
+              width: scaledLogoSize,
+              height: scaledLogoSize,
+              borderColor: "var(--cs-glass-border)",
+              backgroundColor: "var(--cs-control-bg)",
+            }}
+          >
+            <SafeImage
+              src={stop.logo?.src}
+              alt={stop.logo?.alt ?? `${stop.school} logo`}
+              width={stop.logo?.width ?? 120}
+              height={stop.logo?.height ?? 120}
+              className="h-full w-full object-contain"
+              fallback={
+                stop.current ? (
+                  <GraduationCap
+                    className="h-5 w-5 text-accent"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Award
+                    className="h-5 w-5 text-accent-secondary"
+                    aria-hidden="true"
+                  />
+                )
+              }
+            />
+          </div>
+        </div>
+
+        {/* Headline Result Callout */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5"
+          style={{
+            borderColor: "var(--cs-divider)",
+            backgroundColor: "var(--cs-control-bg)",
+          }}
+        >
+          <div className="flex items-baseline gap-2">
+            <span className="font-heading text-2xl font-semibold text-accent tabular-nums">
+              {stop.headline.value}
+            </span>
+            <span className="font-sans text-xs font-medium uppercase tracking-wider text-muted">
+              {stop.headline.label}
+            </span>
+          </div>
+
+          {stop.highlight ? (
+            <span className="inline-flex items-center gap-1 font-sans text-xs text-foreground">
+              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              {stop.highlight}
+            </span>
+          ) : null}
+        </div>
+
+        {/* Subject / Achievement Chips */}
+        {stop.results.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {stop.results.map((item) => (
+              <span
+                key={item}
+                className="rounded-lg border px-2.5 py-1 font-sans text-xs text-foreground"
                 style={{
                   borderColor: "var(--cs-divider)",
                   backgroundColor: "var(--cs-control-bg)",
                 }}
               >
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-heading text-3xl font-semibold tabular-nums text-accent sm:text-4xl">
-                    {stop.headline.value}
-                  </span>
-                  <span className="font-sans text-xs font-medium uppercase tracking-wider text-muted sm:text-sm">
-                    {stop.headline.label}
-                  </span>
-                </div>
+                {item}
+              </span>
+            ))}
+          </div>
+        ) : null}
 
-                {stop.highlight ? (
-                  <span className="inline-flex items-center gap-1.5 font-sans text-xs text-foreground">
-                    <Sparkles
-                      className="h-3.5 w-3.5 text-accent"
-                      aria-hidden="true"
-                    />
-                    {stop.highlight}
-                  </span>
-                ) : null}
-              </div>
-
-              {/* Subject / Achievement Chips */}
-              {stop.results.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {stop.results.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-lg border px-2.5 py-1 font-sans text-xs text-foreground"
-                      style={{
-                        borderColor: "var(--cs-divider)",
-                        backgroundColor: "var(--cs-control-bg)",
-                      }}
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-
-              {/* Interactive Semester GPA Path */}
-              {stop.gpaPath && stop.gpaPath.length > 0 ? (
-                <GpaProgressionBar terms={stop.gpaPath} />
-              ) : null}
-            </div>
-          </LiquidCard>
-        </MotionReveal>
+        {/* Semester GPA Progression Strip */}
+        {stop.gpaPath && stop.gpaPath.length > 0 ? (
+          <CompactGpaProgressionBar terms={stop.gpaPath} />
+        ) : null}
       </div>
-    </li>
+    </LiquidCard>
   );
 }
 
-function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
+function CompactGpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
   const hasDeansList = terms.some((t) => t.deansList);
 
   return (
     <div
-      className="space-y-3 border-t pt-4"
+      className="space-y-2 border-t pt-3"
       style={{ borderColor: "var(--cs-divider)" }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 font-sans text-xs font-medium uppercase tracking-wider">
+      <div className="flex items-center justify-between gap-2 font-sans text-[11px] font-medium uppercase tracking-wider">
         <span className="text-muted">Semester Progression</span>
         {hasDeansList ? (
           <span className="inline-flex items-center gap-1 text-accent">
@@ -438,18 +633,18 @@ function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-5 gap-1.5">
         {terms.map((t) => {
           const isRunning = t.value === null;
           return (
             <div
               key={t.term}
               className={cn(
-                "flex flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition",
+                "flex flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center",
                 t.deansList
                   ? "border-accent/45"
                   : isRunning
-                    ? "border-accent-secondary/40 border-dashed"
+                    ? "border-dashed border-accent-secondary/40"
                     : "border-[var(--cs-divider)]"
               )}
               style={{
@@ -458,7 +653,7 @@ function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
                   : "var(--cs-control-bg)",
               }}
             >
-              <span className="font-sans text-xs text-muted">
+              <span className="font-sans text-[11px] leading-none text-muted">
                 {t.term}
                 {t.deansList ? (
                   <span className="ml-0.5 text-accent" aria-label="Dean's List">
@@ -468,7 +663,7 @@ function GpaProgressionBar({ terms }: { terms: GpaTerm[] }) {
               </span>
               <span
                 className={cn(
-                  "mt-0.5 font-heading text-sm font-semibold tabular-nums sm:text-base",
+                  "mt-1 font-heading text-xs font-semibold leading-none tabular-nums",
                   isRunning
                     ? "text-accent-secondary"
                     : t.deansList
