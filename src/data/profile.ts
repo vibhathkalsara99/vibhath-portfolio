@@ -527,15 +527,70 @@ export const certifications: CertificationItem[] = [
 
 export const beyondGallery: GalleryItem[] = [
   {
-    id: "beyond-placeholder-1",
+    id: "beyond-1",
     title: "Hackathon Finale & Team Demo",
-    org: "Campus Tech Community",
+    org: "University Tech Society",
     category: "Competitions",
     year: "2026",
     caption:
-      "Placeholder gallery moment ready for your real event, exhibition, and campus photos in Phase 7.",
+      "Pitching our full-stack build to the finals panel after 24 hours of non-stop engineering.",
     /** Drop gallery photos at /public/images/beyond/<file>.jpg */
-    src: "/images/beyond/beyond-placeholder-1.jpg",
+    src: "/images/beyond/beyond-1.jpg",
     alt: "Hackathon Finale & Team Demo",
+  },
+  {
+    id: "beyond-2",
+    title: "Faculty Tech Exhibition Booth",
+    org: "Faculty of IT · UoM",
+    category: "Exhibitions & Tech",
+    year: "2025",
+    caption:
+      "Showcasing live interactive demos and hardware prototypes to industry guests and students.",
+    src: "/images/beyond/beyond-2.jpg",
+    alt: "Faculty Tech Exhibition Booth",
+  },
+  {
+    id: "beyond-3",
+    title: "Developer Workshop & Mentoring",
+    org: "Campus Developer Community",
+    category: "Community & Leadership",
+    year: "2025",
+    caption:
+      "Leading a hands-on session on modern TypeScript, Git workflows, and backend API design.",
+    src: "/images/beyond/beyond-3.jpg",
+    alt: "Developer Workshop & Mentoring",
+  },
+  {
+    id: "beyond-4",
+    title: "Late-Night Architecture Sprint",
+    org: "Engineering Squad",
+    category: "Competitions",
+    year: "2025",
+    caption:
+      "Whiteboarding distributed systems and stress-testing endpoints before the submission clock.",
+    src: "/images/beyond/beyond-4.jpg",
+    alt: "Late-Night Architecture Sprint",
+  },
+  {
+    id: "beyond-5",
+    title: "Campus Club Organizing Committee",
+    org: "IEEE Student Branch · UoM",
+    category: "Community & Leadership",
+    year: "2024",
+    caption:
+      "Coordinating logistics, problem statements, and judging pipelines for 200+ participants.",
+    src: "/images/beyond/beyond-5.jpg",
+    alt: "Campus Club Organizing Committee",
+  },
+  {
+    id: "beyond-6",
+    title: "Hill Country Trail & Photography",
+    org: "Badulla · Sri Lanka",
+    category: "Creative & Life",
+    year: "2024",
+    caption:
+      "Stepping away from screens to recharge with misty sunrise hikes and landscape photography.",
+    src: "/images/beyond/beyond-6.jpg",
+    alt: "Hill Country Trail & Photography",
   },
 ];

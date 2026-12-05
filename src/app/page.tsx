@@ -1,5 +1,6 @@
 import {
   AchievementsSection,
+  BeyondCodeSection,
   CertificationsSection,
   EducationSection,
   HeroSection,
@@ -21,17 +22,13 @@ type UpcomingSectionId = Exclude<
   | "projects"
   | "achievements"
   | "certifications"
+  | "beyond"
 >;
 
 const UPCOMING_PHASES: Record<
   UpcomingSectionId,
   { phase: string; summary: string }
 > = {
-  beyond: {
-    phase: "Phase 7",
-    summary:
-      "60fps 3D curved continuous photo ribbon with hover-pause, drag/swipe, and expandable Spotlight viewer.",
-  },
   contact: {
     phase: "Phase 8",
     summary:
@@ -47,7 +44,8 @@ export default function HomePage() {
       s.id !== "skills" &&
       s.id !== "projects" &&
       s.id !== "achievements" &&
-      s.id !== "certifications"
+      s.id !== "certifications" &&
+      s.id !== "beyond"
   );
 
   return (
@@ -77,6 +75,10 @@ export default function HomePage() {
         <CertificationsSection />
       </section>
 
+      <section id="beyond" className="scroll-mt-24">
+        <BeyondCodeSection />
+      </section>
+
       {upcomingSections.map((section, idx) => {
         const meta = UPCOMING_PHASES[section.id];
         return (
@@ -89,7 +91,7 @@ export default function HomePage() {
               <LiquidCard className="p-6 sm:p-9">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <SectionHeading
-                    index={String(idx + 7).padStart(2, "0")}
+                    index={String(idx + 8).padStart(2, "0")}
                     eyebrow={`${section.label} · ${meta.phase}`}
                     title={`${section.label} Section`}
                     description={meta.summary}
