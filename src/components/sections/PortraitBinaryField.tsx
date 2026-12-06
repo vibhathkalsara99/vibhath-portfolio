@@ -69,7 +69,7 @@ export function PortraitBinaryField() {
       const rect = wrap.getBoundingClientRect();
       width = Math.max(240, Math.round(rect.width));
       height = Math.max(240, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -119,6 +119,7 @@ export function PortraitBinaryField() {
 
     const draw = (now: number) => {
       rafId = 0;
+      if (document.hidden) return;
       const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -206,11 +207,23 @@ export function PortraitBinaryField() {
     });
     ro.observe(wrap);
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (visible && !reduced) {
+        start();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+
     seed();
     draw(performance.now());
 
     return () => {
       cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
       ro.disconnect();
     };

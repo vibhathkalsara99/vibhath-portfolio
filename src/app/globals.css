@@ -154,8 +154,8 @@
   .liquid-glass {
     position: relative;
     overflow: hidden;
-    backdrop-filter: blur(24px) saturate(170%);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
     background-color: var(--cs-glass-bg);
     border: 1px solid var(--cs-glass-border);
     box-shadow: var(--cs-shadow);

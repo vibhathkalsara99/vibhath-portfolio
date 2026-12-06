@@ -109,7 +109,9 @@ export function Lightbox({
             alt={active.alt}
             width={1920}
             height={1200}
-            unoptimized
+            sizes="(max-width: 1280px) 94vw, 1152px"
+            quality={88}
+            decoding="async"
             draggable={false}
             className="max-h-[82vh] w-auto max-w-full object-contain select-none"
           />

@@ -457,6 +457,8 @@ function ChampionSpotlightCard({
               alt={heroPhoto?.alt ?? `${item.event} championship photo`}
               width={1600}
               height={1000}
+              sizes="(max-width: 1024px) 92vw, 580px"
+              quality={86}
               className={cn(
                 "h-full w-full object-cover transition-transform duration-500 select-none",
                 canOpenPhotos && "group-hover:scale-[1.03]"

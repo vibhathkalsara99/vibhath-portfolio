@@ -359,7 +359,7 @@ export function BeyondCodeSection() {
 
           const cloneCopies = reduced
             ? 0
-            : Math.max(2, Math.ceil(8 / Math.max(1, items.length)));
+            : Math.max(1, Math.ceil(5 / Math.max(1, items.length)));
 
           return (
             <div
@@ -375,6 +375,7 @@ export function BeyondCodeSection() {
                 reduced
                   ? undefined
                   : {
+                    contain: "layout paint",
                     maskImage:
                       "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
                     WebkitMaskImage:
@@ -472,8 +473,9 @@ function GalleryMarqueeCard({
         <SmartCropImage
           src={item.src}
           alt={item.alt ?? item.title}
-          width={1200}
-          height={900}
+          width={800}
+          height={600}
+          sizes="(max-width: 640px) 320px, 384px"
           focus={item.focus}
           className="block h-full w-full object-cover transition-transform duration-500 ease-out select-none group-hover:scale-[1.05]"
           fallback={<GalleryPhotoFallback item={item} index={index} />}
@@ -530,6 +532,7 @@ function SmartCropImage({
   alt,
   width,
   height,
+  sizes,
   focus,
   className,
   fallback,
@@ -538,6 +541,7 @@ function SmartCropImage({
   alt: string;
   width: number;
   height: number;
+  sizes?: string;
   focus?: string;
   className?: string;
   fallback: React.ReactNode;
@@ -564,6 +568,7 @@ function SmartCropImage({
       alt={alt}
       width={width}
       height={height}
+      sizes={sizes}
       onLoad={handleLoad}
       className={className}
       style={objectPosition ? { objectPosition } : undefined}
@@ -731,6 +736,7 @@ function GalleryPopupModal({
             alt={active.alt ?? active.title}
             width={1600}
             height={1000}
+            sizes="(max-width: 1024px) 92vw, 900px"
             focus={active.focus}
             className="h-full w-full object-cover select-none"
             fallback={<GalleryPhotoFallback item={active} index={index} />}

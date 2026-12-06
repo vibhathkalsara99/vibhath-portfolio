@@ -16,6 +16,9 @@ export function SafeImage({
   src,
   alt,
   fallback,
+  sizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 480px",
+  quality = 82,
+  decoding = "async",
   ...props
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
@@ -28,7 +31,9 @@ export function SafeImage({
     <Image
       src={src}
       alt={alt}
-      unoptimized
+      sizes={sizes}
+      quality={quality}
+      decoding={decoding}
       onError={() => setFailedSrc(src)}
       {...props}
     />

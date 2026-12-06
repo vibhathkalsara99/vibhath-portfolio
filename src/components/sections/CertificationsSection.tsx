@@ -544,6 +544,8 @@ function CertificateModal({
             alt={`${cert.title} certificate`}
             width={1600}
             height={1000}
+            sizes="(max-width: 1024px) 92vw, 980px"
+            quality={88}
             className="max-h-[54vh] h-full w-full object-contain select-none"
             fallback={<CertificatePreviewFallback cert={cert} index={0} />}
           />
