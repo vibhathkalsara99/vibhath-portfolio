@@ -24,13 +24,51 @@ import { cn } from "@/lib/cn";
 import type { PhotoItem, ProjectItem } from "@/types/portfolio";
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const SPINE_WIDTH = 58;
+const SPINE_WIDTH = 60;
 const DECK_GAP = 10;
+const MAX_VISIBLE_PANELS = 4; // 1 expanded project + 3 visible vertical spines
+
+function computeWindowStart(
+  target: number,
+  prevStart: number,
+  total: number,
+  visibleCount: number
+) {
+  const maxStart = Math.max(0, total - visibleCount);
+  if (maxStart === 0) return 0;
+
+  // Jumping outside current window (dots, wrap-around, deep link)
+  if (target < prevStart) {
+    return Math.max(0, Math.min(maxStart, target - 1));
+  }
+  if (target >= prevStart + visibleCount) {
+    return Math.max(0, Math.min(maxStart, target - visibleCount + 2));
+  }
+
+  // Clicking the rightmost visible spine reveals the next project on the right
+  if (target === prevStart + visibleCount - 1 && target < total - 1) {
+    return Math.min(maxStart, prevStart + 1);
+  }
+
+  // Clicking the leftmost visible spine reveals the previous project on the left
+  if (target === prevStart && target > 0) {
+    return Math.max(0, prevStart - 1);
+  }
+
+  return Math.max(0, Math.min(maxStart, prevStart));
+}
 
 export function ProjectsSection() {
   const total = projects.length;
+  const visibleCount = Math.min(MAX_VISIBLE_PANELS, total);
+  const visibleSpines = Math.max(0, visibleCount - 1);
+
   const [index, setIndex] = React.useState(0);
+  const [windowStart, setWindowStart] = React.useState(0);
   const [expandedWidth, setExpandedWidth] = React.useState(0);
+
+  const hiddenLeft = windowStart;
+  const hiddenRight = Math.max(0, total - (windowStart + visibleCount));
   const [lightboxPhoto, setLightboxPhoto] = React.useState<{
     photo: PhotoItem;
     label: string;
@@ -50,11 +88,14 @@ export function ProjectsSection() {
       const next = ((target % total) + total) % total;
       if (next === index) return;
       setIndex(next);
+      setWindowStart((prev) =>
+        computeWindowStart(next, prev, total, visibleCount)
+      );
     },
-    [index, total]
+    [index, total, visibleCount]
   );
 
-  // Track exact expanded panel width so inner text never re-wraps while sliding
+  // Track exact expanded panel width (always sized for 3 spines, regardless of total projects)
   React.useEffect(() => {
     const row = deckRowRef.current;
     if (!row) return;
@@ -63,8 +104,8 @@ export function ProjectsSection() {
       const w = row.clientWidth;
       if (w <= 0) return;
       const locked = Math.max(
-        460,
-        w - (total - 1) * SPINE_WIDTH - (total - 1) * DECK_GAP
+        520,
+        w - visibleSpines * SPINE_WIDTH - visibleSpines * DECK_GAP
       );
       setExpandedWidth((prev) => (Math.abs(prev - locked) < 1 ? prev : locked));
     };
@@ -73,7 +114,7 @@ export function ProjectsSection() {
     const ro = new ResizeObserver(updateWidth);
     ro.observe(row);
     return () => ro.disconnect();
-  }, [total]);
+  }, [visibleSpines]);
 
   // Preload adjacent screenshots & detect which real screenshots exist in /public/images/projects
   React.useEffect(() => {
@@ -130,11 +171,14 @@ export function ProjectsSection() {
       const target = projects.findIndex((p) => p.id === id);
       if (target < 0) return;
       setIndex(target);
+      setWindowStart((prev) =>
+        computeWindowStart(target, prev, total, visibleCount)
+      );
     };
     window.addEventListener("portfolio:select-project", onSelectEvent);
     return () =>
       window.removeEventListener("portfolio:select-project", onSelectEvent);
-  }, []);
+  }, [total, visibleCount]);
 
   // Keyboard navigation when Projects section is visible on screen
   React.useEffect(() => {
@@ -181,7 +225,7 @@ export function ProjectsSection() {
   };
 
   return (
-    <div ref={sectionRef} className="space-y-6 sm:space-y-8">
+    <div ref={sectionRef} className="space-y-5 sm:space-y-6">
       <MotionReveal>
         <SectionHeading
           align="center"
@@ -192,16 +236,70 @@ export function ProjectsSection() {
         />
       </MotionReveal>
 
+      {/* Top Controls Bar: Centered Instruction + Top-Right Prev/Next Arrows */}
+      <div
+        data-bg-clear="soft"
+        className="relative flex min-h-[36px] items-center justify-end px-1 lg:justify-center"
+      >
+        <p className="hidden text-center font-sans text-xs font-medium text-muted/85 lg:block">
+          <span>Use ← → keys</span>
+          <span className="mx-2 text-accent" aria-hidden="true">
+            ·
+          </span>
+          <span>Click a spine to switch</span>
+        </p>
+
+        <div className="flex items-center gap-2 lg:absolute lg:right-1">
+          <button
+            type="button"
+            onClick={() => selectProject(index - 1)}
+            aria-label="Previous project"
+            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => selectProject(index + 1)}
+            aria-label="Next project"
+            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
       {/* ==================== DESKTOP SMOOTH SLIDING EXPANDING DECK (lg+) ==================== */}
       <div
         role="tablist"
         aria-label="Interactive projects deck"
-        className="hidden lg:block"
+        className="hidden lg:flex lg:items-center lg:gap-3"
         {...swipe}
       >
-        <div ref={deckRowRef} className="projects-deck-row">
+        {/* Left Circular Indicator when earlier projects are hidden */}
+        {hiddenLeft > 0 ? (
+          <button
+            type="button"
+            onClick={() => selectProject(windowStart - 1)}
+            aria-label={`Show ${hiddenLeft} earlier project${hiddenLeft > 1 ? "s" : ""}`}
+            title={`Show ${hiddenLeft} earlier project${hiddenLeft > 1 ? "s" : ""}`}
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border font-sans text-xs font-bold tabular-nums shadow-md transition duration-200 hover:scale-110"
+            style={{
+              borderColor: "var(--cs-pill-border)",
+              backgroundColor: "var(--cs-pill-bg)",
+              color: "var(--cs-pill-text)",
+            }}
+          >
+            +{hiddenLeft}
+          </button>
+        ) : null}
+
+        <div ref={deckRowRef} className="projects-deck-row min-w-0 flex-1">
           {projects.map((proj, idx) => {
             const active = idx === index;
+            const visible =
+              idx >= windowStart && idx < windowStart + visibleCount;
+            const isLastVisible = idx === windowStart + visibleCount - 1;
             const canZoom = Boolean(
               proj.image?.src && hasRealImage[proj.image.src]
             );
@@ -211,6 +309,9 @@ export function ProjectsSection() {
               <div
                 key={`${proj.id}-${idx}`}
                 data-active={active ? "true" : "false"}
+                data-visible={visible ? "true" : "false"}
+                data-last-visible={isLastVisible ? "true" : "false"}
+                aria-hidden={!visible}
                 className="liquid-glass projects-deck-panel rounded-3xl"
                 style={
                   {
@@ -218,13 +319,13 @@ export function ProjectsSection() {
                   } as React.CSSProperties
                 }
               >
-                {/* Layer 1: Collapsed Vertical Spine (always 58px wide, fades smoothly) */}
+                {/* Layer 1: Collapsed Vertical Spine (60px wide, max 3 visible at once) */}
                 <button
                   type="button"
                   role="tab"
                   aria-selected={active}
                   aria-label={`Expand ${proj.name}`}
-                  tabIndex={active ? -1 : 0}
+                  tabIndex={active || !visible ? -1 : 0}
                   onClick={() => selectProject(idx)}
                   className="projects-deck-spine-layer group flex h-full cursor-pointer flex-col items-center justify-between px-1.5 py-5"
                 >
@@ -232,9 +333,9 @@ export function ProjectsSection() {
                     {pad(idx + 1)}
                   </span>
 
-                  <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
+                  <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-2.5">
                     <span
-                      className="max-h-[360px] truncate font-heading text-sm font-semibold tracking-tight text-foreground/85 transition-colors duration-200 group-hover:text-foreground"
+                      className="max-h-[340px] truncate font-heading text-sm font-semibold tracking-tight text-foreground/85 transition-colors duration-200 group-hover:text-foreground"
                       style={{
                         writingMode: "vertical-rl",
                         transform: "rotate(180deg)",
@@ -280,6 +381,24 @@ export function ProjectsSection() {
             );
           })}
         </div>
+
+        {/* Right Circular Indicator centered next to the last vertical spine */}
+        {hiddenRight > 0 ? (
+          <button
+            type="button"
+            onClick={() => selectProject(windowStart + visibleCount)}
+            aria-label={`Show ${hiddenRight} more project${hiddenRight > 1 ? "s" : ""}`}
+            title={`Show ${hiddenRight} more project${hiddenRight > 1 ? "s" : ""}`}
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border font-sans text-xs font-bold tabular-nums shadow-md transition duration-200 hover:scale-110"
+            style={{
+              borderColor: "var(--cs-pill-border)",
+              backgroundColor: "var(--cs-pill-bg)",
+              color: "var(--cs-pill-text)",
+            }}
+          >
+            +{hiddenRight}
+          </button>
+        ) : null}
       </div>
 
       {/* ==================== MOBILE / TABLET VERTICAL EXPANDING DECK (< lg) ==================== */}
@@ -369,7 +488,7 @@ export function ProjectsSection() {
       {/* ==================== COMPACT DECK NAVIGATION FOOTER ==================== */}
       <div
         data-bg-clear="soft"
-        className="flex flex-wrap items-center justify-between gap-3 px-1"
+        className="flex items-center justify-center px-1"
       >
         <div className="flex items-center gap-3">
           <span className="font-sans text-xs font-medium text-muted tabular-nums">
@@ -377,7 +496,6 @@ export function ProjectsSection() {
               {pad(index + 1)}
             </strong>{" "}
             / {pad(total)}
-            <span className="hidden sm:inline"> · Use ← → keys or click a spine</span>
           </span>
 
           <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -396,25 +514,6 @@ export function ProjectsSection() {
               />
             ))}
           </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => selectProject(index - 1)}
-            aria-label="Previous project"
-            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => selectProject(index + 1)}
-            aria-label="Next project"
-            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground"
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
         </div>
       </div>
 
@@ -449,13 +548,13 @@ function ExpandedProjectContent({
   const linkTabIndex = isActive ? undefined : -1;
 
   return (
-    <div className="flex h-full flex-col justify-between gap-5">
+    <div className="flex h-full flex-col justify-between gap-4">
       {/* Main 2-Column Body: All Project Text (Left) + Larger Preview & Action Buttons (Right) */}
       <div className="projects-deck-body">
         {/* Left Column: Badges, Context, Title, Subtitle & Highlights */}
-        <div className="min-w-0 flex-1 space-y-4">
-          <div className="space-y-2">
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1 space-y-3.5">
+          <div className="space-y-1.5">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
               <span
                 className="rounded-full px-2.5 py-0.5 font-sans text-xs font-semibold tabular-nums"
                 style={{
@@ -482,7 +581,7 @@ function ExpandedProjectContent({
               {project.context}
             </p>
 
-            <h3 className="font-heading text-2xl leading-tight font-semibold text-foreground sm:text-[26px]">
+            <h3 className="font-heading text-2xl leading-tight font-semibold text-foreground sm:text-[28px]">
               {project.name}
             </h3>
 
@@ -495,8 +594,7 @@ function ExpandedProjectContent({
             {project.built.map((point) => (
               <li
                 key={point}
-                className="flex items-start gap-2.5 font-sans leading-snug text-muted"
-                style={{ fontSize: "14px" }}
+                className="flex items-start gap-2.5 font-sans text-sm leading-snug text-muted sm:text-[14.5px]"
               >
                 <span
                   aria-hidden="true"
@@ -699,7 +797,7 @@ function ExpandedProjectContent({
 
       {/* Dedicated Technologies Used Bar at the Bottom */}
       <div
-        className="mt-auto flex flex-wrap items-center gap-2 border-t pt-4"
+        className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3.5"
         style={{ borderColor: "var(--cs-divider)" }}
       >
         {project.tech.map((chip) => (

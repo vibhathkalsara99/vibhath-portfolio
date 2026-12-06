@@ -103,6 +103,7 @@ export function Navbar() {
             "liquid-glass relative mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-4 py-2.5 transition-all duration-300 sm:px-6",
             scrolled && "shadow-xl"
           )}
+          style={{ backgroundColor: "var(--cs-nav-bg)" }}
         >
           {/* Brand Wordmark (Matches Intro Curtain Vibhath.Dev Logo) */}
           <a

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
 import {
   Camera,
   ChevronLeft,
@@ -12,7 +11,6 @@ import {
   Play,
   X,
 } from "lucide-react";
-import { LiquidCard } from "@/components/ui/LiquidCard";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -28,57 +26,78 @@ type GalleryFilter = "All" | BeyondCategory;
 
 const GALLERY_FILTERS: GalleryFilter[] = [
   "All",
-  "Competitions",
+  "Volunteering",
   "Exhibitions & Tech",
   "Community & Leadership",
-  "Creative & Life",
+  "Industry Visits",
+  "Life",
 ];
 
-const CARD_GAP = 20; // matches gap-5
-const DRIFT_PX_PER_SEC = 34; // calm, readable slow marquee pace
-const emptySubscribe = () => () => {};
+const CARD_GAP = 16; // matches gap-4
+const DRIFT_PX_PER_SEC = 34; // calm, readable slow marquee pace (identical for both rows)
+const ROW_STAGGER_PX = 190; // subtle brickwork stagger for row 2 on initial load
+const emptySubscribe = () => () => { };
+
+interface IndexedGalleryItem {
+  item: GalleryItem;
+  filteredIndex: number;
+}
+
+function wrapOffset(val: number, loopWidth: number) {
+  if (loopWidth <= 0) return 0;
+  let next = val % loopWidth;
+  if (next < 0) next += loopWidth;
+  return next;
+}
 
 export function BeyondCodeSection() {
-  const [activeCategory, setActiveCategory] =
-    React.useState<GalleryFilter>("All");
   const [popupIndex, setPopupIndex] = React.useState<number | null>(null);
   const [isHovered, setIsHovered] = React.useState(false);
   const [manualPaused, setManualPaused] = React.useState(false);
 
   const sectionRef = React.useRef<HTMLDivElement>(null);
-  const viewportRef = React.useRef<HTMLDivElement>(null);
-  const trackRef = React.useRef<HTMLDivElement>(null);
-  const firstSetRef = React.useRef<HTMLDivElement>(null);
+  const trackRefs = React.useRef<[HTMLDivElement | null, HTMLDivElement | null]>([
+    null,
+    null,
+  ]);
+  const firstSetRefs = React.useRef<[HTMLDivElement | null, HTMLDivElement | null]>([
+    null,
+    null,
+  ]);
 
-  const offsetRef = React.useRef(0);
+  // Row 0 moves LEFT (+offset), Row 1 moves RIGHT (-offset) at the exact same pace
+  const offsetsRef = React.useRef<[number, number]>([0, ROW_STAGGER_PX]);
+  const velocityScaleRef = React.useRef(1); // smooth inertia coasting (1 -> 0 on hover/pause)
   const hoveredRef = React.useRef(false);
   const pausedRef = React.useRef(false);
   const popupOpenRef = React.useRef(false);
-  const draggingRef = React.useRef(false);
+  const dragRowRef = React.useRef<0 | 1 | null>(null);
   const didDragRef = React.useRef(false);
   const dragStartXRef = React.useRef(0);
   const dragStartOffsetRef = React.useRef(0);
 
   const reduced = useReducedMotion();
 
-  const filtered = React.useMemo(() => {
-    if (activeCategory === "All") return beyondGallery;
-    return beyondGallery.filter((item) => item.category === activeCategory);
-  }, [activeCategory]);
+  const filtered = beyondGallery;
 
-  const counts = React.useMemo(() => {
-    const map: Record<GalleryFilter, number> = {
-      All: beyondGallery.length,
-      Competitions: 0,
-      "Exhibitions & Tech": 0,
-      "Community & Leadership": 0,
-      "Creative & Life": 0,
-    };
-    for (const item of beyondGallery) {
-      map[item.category] += 1;
-    }
-    return map;
-  }, []);
+  const counts: Record<GalleryFilter, number> = {
+    All: beyondGallery.length,
+    Volunteering: 0,
+    "Exhibitions & Tech": 0,
+    "Community & Leadership": 0,
+    "Industry Visits": 0,
+    Life: 0,
+  };
+  for (const item of beyondGallery) {
+    counts[item.category] += 1;
+  }
+
+  // Distribute items cleanly across 2 rows (alternating so both rows stay balanced)
+  const rowItems: [IndexedGalleryItem[], IndexedGalleryItem[]] = [[], []];
+  filtered.forEach((item, filteredIndex) => {
+    const targetRow = filtered.length > 1 ? filteredIndex % 2 : 0;
+    rowItems[targetRow].push({ item, filteredIndex });
+  });
 
   // Keep refs synced for the rAF loop without re-subscribing
   React.useEffect(() => {
@@ -93,30 +112,29 @@ export function BeyondCodeSection() {
     popupOpenRef.current = popupIndex !== null;
   }, [popupIndex]);
 
-  // Reset marquee offset smoothly whenever category changes
+  // Initialize staggered marquee offsets on mount
   React.useEffect(() => {
-    offsetRef.current = 0;
-    if (trackRef.current) {
-      trackRef.current.style.transform = "translate3d(0px, 0, 0)";
+    offsetsRef.current = [0, ROW_STAGGER_PX];
+    for (let r = 0; r < 2; r += 1) {
+      const trackEl = trackRefs.current[r];
+      const setEl = firstSetRefs.current[r];
+      if (!trackEl) continue;
+      const loopWidth = (setEl?.offsetWidth ?? 0) + CARD_GAP;
+      const initial =
+        loopWidth > CARD_GAP ? wrapOffset(offsetsRef.current[r], loopWidth) : 0;
+      offsetsRef.current[r] = initial;
+      trackEl.style.transform = `translate3d(-${initial.toFixed(2)}px, 0, 0)`;
     }
-  }, [activeCategory]);
+  }, []);
 
-  // Continuous 60fps flat slow-moving marquee (pauses on hover, drag, popup, or offscreen)
+  // Continuous 60fps dual-row opposite-direction marquee with smooth inertia coasting
   React.useEffect(() => {
     const sectionEl = sectionRef.current;
-    const trackEl = trackRef.current;
-    if (!sectionEl || !trackEl || reduced || filtered.length === 0) return;
+    if (!sectionEl || reduced || filtered.length === 0) return;
 
     let rafId = 0;
     let visible = false;
     let lastTime = 0;
-
-    const wrapOffset = (val: number, loopWidth: number) => {
-      if (loopWidth <= 0) return 0;
-      let next = val % loopWidth;
-      if (next < 0) next += loopWidth;
-      return next;
-    };
 
     const step = (now: number) => {
       rafId = 0;
@@ -125,20 +143,34 @@ export function BeyondCodeSection() {
       const dt = lastTime > 0 ? Math.min(0.05, (now - lastTime) / 1000) : 0;
       lastTime = now;
 
-      const loopWidth = (firstSetRef.current?.offsetWidth ?? 0) + CARD_GAP;
+      // Smooth inertia deceleration/acceleration on hover or pause
+      const wantPause =
+        hoveredRef.current || pausedRef.current || popupOpenRef.current;
+      const targetScale = wantPause ? 0 : 1;
+      velocityScaleRef.current +=
+        (targetScale - velocityScaleRef.current) * Math.min(1, dt * 8.5);
+      if (Math.abs(targetScale - velocityScaleRef.current) < 0.004) {
+        velocityScaleRef.current = targetScale;
+      }
 
-      if (
-        !hoveredRef.current &&
-        !pausedRef.current &&
-        !popupOpenRef.current &&
-        !draggingRef.current &&
-        loopWidth > CARD_GAP
-      ) {
-        offsetRef.current = wrapOffset(
-          offsetRef.current + DRIFT_PX_PER_SEC * dt,
-          loopWidth
-        );
-        trackEl.style.transform = `translate3d(-${offsetRef.current.toFixed(2)}px, 0, 0)`;
+      const delta = DRIFT_PX_PER_SEC * velocityScaleRef.current * dt;
+
+      if (delta > 0) {
+        for (let r = 0; r < 2; r += 1) {
+          if (dragRowRef.current === r) continue;
+          const trackEl = trackRefs.current[r];
+          const setEl = firstSetRefs.current[r];
+          if (!trackEl || !setEl) continue;
+
+          const loopWidth = setEl.offsetWidth + CARD_GAP;
+          if (loopWidth <= CARD_GAP) continue;
+
+          // Row 0: +delta (cards glide LEFT) | Row 1: -delta (cards glide RIGHT)
+          const dir = r === 0 ? 1 : -1;
+          const next = wrapOffset(offsetsRef.current[r] + dir * delta, loopWidth);
+          offsetsRef.current[r] = next;
+          trackEl.style.transform = `translate3d(-${next.toFixed(2)}px, 0, 0)`;
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -165,50 +197,57 @@ export function BeyondCodeSection() {
     };
   }, [reduced, filtered.length]);
 
-  // Pointer drag support on desktop & touch (pauses smoothly while dragging)
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (reduced || event.button !== 0) return;
-    draggingRef.current = true;
-    didDragRef.current = false;
-    dragStartXRef.current = event.clientX;
-    dragStartOffsetRef.current = offsetRef.current;
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
+  // Window-level pointer drag listeners so normal clicks on cards are never stolen by pointer capture
+  React.useEffect(() => {
+    if (reduced) return;
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current || !trackRef.current) return;
-    const dx = event.clientX - dragStartXRef.current;
-    if (Math.abs(dx) > 6) didDragRef.current = true;
+    const onWindowPointerMove = (event: PointerEvent) => {
+      const rowIdx = dragRowRef.current;
+      if (rowIdx === null) return;
+      const trackEl = trackRefs.current[rowIdx];
+      const setEl = firstSetRefs.current[rowIdx];
+      if (!trackEl || !setEl) return;
 
-    const loopWidth = (firstSetRef.current?.offsetWidth ?? 0) + CARD_GAP;
-    if (loopWidth <= CARD_GAP) return;
+      const dx = event.clientX - dragStartXRef.current;
+      if (!didDragRef.current && Math.abs(dx) <= 6) return;
+      didDragRef.current = true;
 
-    let next = (dragStartOffsetRef.current - dx) % loopWidth;
-    if (next < 0) next += loopWidth;
-    offsetRef.current = next;
-    trackRef.current.style.transform = `translate3d(-${next.toFixed(2)}px, 0, 0)`;
-  };
+      const loopWidth = setEl.offsetWidth + CARD_GAP;
+      if (loopWidth <= CARD_GAP) return;
 
-  const handlePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return;
-    draggingRef.current = false;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  };
+      const next = wrapOffset(dragStartOffsetRef.current - dx, loopWidth);
+      offsetsRef.current[rowIdx] = next;
+      trackEl.style.transform = `translate3d(-${next.toFixed(2)}px, 0, 0)`;
+    };
 
-  const nudgeTrack = (dir: -1 | 1) => {
-    if (reduced) {
-      viewportRef.current?.scrollBy({ left: dir * 340, behavior: "auto" });
-      return;
-    }
-    const loopWidth = (firstSetRef.current?.offsetWidth ?? 0) + CARD_GAP;
-    if (loopWidth <= CARD_GAP || !trackRef.current) return;
-    let next = (offsetRef.current + dir * 340) % loopWidth;
-    if (next < 0) next += loopWidth;
-    offsetRef.current = next;
-    trackRef.current.style.transform = `translate3d(-${next.toFixed(2)}px, 0, 0)`;
-  };
+    const onWindowPointerEnd = () => {
+      if (dragRowRef.current === null) return;
+      dragRowRef.current = null;
+      if (didDragRef.current) {
+        window.setTimeout(() => {
+          didDragRef.current = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener("pointermove", onWindowPointerMove);
+    window.addEventListener("pointerup", onWindowPointerEnd);
+    window.addEventListener("pointercancel", onWindowPointerEnd);
+    return () => {
+      window.removeEventListener("pointermove", onWindowPointerMove);
+      window.removeEventListener("pointerup", onWindowPointerEnd);
+      window.removeEventListener("pointercancel", onWindowPointerEnd);
+    };
+  }, [reduced]);
+
+  const handlePointerDown =
+    (rowIdx: 0 | 1) => (event: React.PointerEvent<HTMLDivElement>) => {
+      if (reduced || event.button !== 0) return;
+      dragRowRef.current = rowIdx;
+      didDragRef.current = false;
+      dragStartXRef.current = event.clientX;
+      dragStartOffsetRef.current = offsetsRef.current[rowIdx];
+    };
 
   const handleCardClick = (itemIndex: number) => {
     if (didDragRef.current) {
@@ -219,9 +258,6 @@ export function BeyondCodeSection() {
   };
 
   const isMovementPaused = isHovered || manualPaused || popupIndex !== null;
-  const cloneCopies = reduced
-    ? 0
-    : Math.max(1, Math.ceil(5 / Math.max(1, filtered.length)));
 
   return (
     <div ref={sectionRef} className="space-y-8 sm:space-y-10">
@@ -231,67 +267,60 @@ export function BeyondCodeSection() {
           index="07"
           eyebrow="Beyond Code"
           title="Moments outside the IDE."
-          description="Competitions, exhibitions, mentoring, and life beyond the terminal—hover to pause, click any card to view."
+          description="Volunteering, tech exhibitions, industry visits, leadership, and campus life beyond the terminal."
         />
+        <p className="mt-3 text-center font-sans text-xs font-medium text-muted/85">
+          <span>Hover to pause</span>
+          <span className="mx-2 text-accent" aria-hidden="true">
+            ·
+          </span>
+          <span>Click any card to view</span>
+        </p>
       </MotionReveal>
 
-      {/* Category Filter Pills + Play/Pause & Nudge Controls */}
+      {/* View-Only Category Summary Pills + Play/Pause Control */}
       <div
         data-bg-clear="soft"
         className="flex flex-wrap items-center justify-between gap-3"
       >
         <div
-          role="tablist"
-          aria-label="Filter gallery by category"
+          aria-label="Gallery categories"
           className="flex flex-wrap items-center gap-2"
         >
           {GALLERY_FILTERS.filter(
             (cat) => cat === "All" || counts[cat] > 0
           ).map((cat) => {
-            const active = activeCategory === cat;
+            const isAll = cat === "All";
             return (
-              <button
+              <span
                 key={cat}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveCategory(cat)}
                 className={cn(
-                  "relative cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium transition-colors sm:text-[13px]",
-                  active
+                  "inline-flex items-center rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium select-none sm:text-[13px]",
+                  isAll
                     ? "border-accent/50 text-foreground"
-                    : "border-[var(--cs-glass-border)] bg-[var(--cs-glass-bg)] text-muted hover:text-foreground"
+                    : "border-[var(--cs-glass-border)] bg-[var(--cs-glass-bg)] text-muted"
                 )}
+                style={
+                  isAll ? { backgroundColor: "var(--cs-pill-bg)" } : undefined
+                }
               >
-                {active ? (
-                  <motion.span
-                    layoutId="beyond-filter-pill"
-                    transition={{
-                      type: "spring",
-                      stiffness: 420,
-                      damping: 34,
-                    }}
-                    className="absolute inset-0 -z-10 rounded-full"
-                    style={{ backgroundColor: "var(--cs-pill-bg)" }}
-                  />
-                ) : null}
                 <span>{cat}</span>
                 <span
                   className={cn(
                     "ml-1.5 tabular-nums",
-                    active ? "text-accent" : "opacity-70"
+                    isAll ? "text-accent" : "opacity-70"
                   )}
                 >
                   {counts[cat]}
                 </span>
-              </button>
+              </span>
             );
           })}
         </div>
 
-        {/* Motion Controls */}
-        <div className="flex items-center gap-2">
-          {!reduced ? (
+        {/* Play / Pause Control */}
+        {!reduced ? (
+          <div className="flex items-center">
             <button
               type="button"
               onClick={() => setManualPaused((prev) => !prev)}
@@ -312,90 +341,92 @@ export function BeyondCodeSection() {
                 </>
               )}
             </button>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => nudgeTrack(-1)}
-            aria-label="Scroll gallery left"
-            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => nudgeTrack(1)}
-            aria-label="Scroll gallery right"
-            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-foreground"
-          >
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+          </div>
+        ) : null}
       </div>
 
-      {/* ==================== FLAT CONTINUOUS SLOW-MOVING GALLERY ==================== */}
+      {/* ==================== DUAL-ROW OPPOSITE-DIRECTION MARQUEE ==================== */}
       <div
-        ref={viewportRef}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         onFocusCapture={() => setIsHovered(true)}
         onBlurCapture={() => setIsHovered(false)}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        className={cn(
-          "relative -mx-1 py-3 select-none",
-          reduced
-            ? "no-scrollbar overflow-x-auto px-1"
-            : "cursor-grab overflow-hidden active:cursor-grabbing"
-        )}
-        style={
-          reduced
-            ? undefined
-            : {
-                maskImage:
-                  "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
-              }
-        }
+        className="space-y-4"
       >
-        <div
-          ref={trackRef}
-          className="flex w-max items-stretch gap-5 will-change-transform"
-        >
-          {/* Primary Card Set */}
-          <div ref={firstSetRef} className="flex shrink-0 items-stretch gap-5">
-            {filtered.map((item, idx) => (
-              <GalleryMarqueeCard
-                key={item.id}
-                item={item}
-                index={idx}
-                onOpen={() => handleCardClick(idx)}
-              />
-            ))}
-          </div>
+        {([0, 1] as const).map((rowIdx) => {
+          const items = rowItems[rowIdx];
+          if (items.length === 0) return null;
 
-          {/* Seamless Cloned Sets for Continuous Infinite Loop (fills wide screens even with 1–2 filtered items) */}
-          {Array.from({ length: cloneCopies }).map((_, copyIdx) => (
+          const cloneCopies = reduced
+            ? 0
+            : Math.max(2, Math.ceil(8 / Math.max(1, items.length)));
+
+          return (
             <div
-              key={`clone-set-${copyIdx}`}
-              aria-hidden="true"
-              className="flex shrink-0 items-stretch gap-5"
+              key={`gallery-row-${rowIdx}`}
+              onPointerDown={handlePointerDown(rowIdx)}
+              className={cn(
+                "relative -mx-1 py-2.5 select-none",
+                reduced
+                  ? "no-scrollbar overflow-x-auto px-1"
+                  : "cursor-grab overflow-hidden active:cursor-grabbing"
+              )}
+              style={
+                reduced
+                  ? undefined
+                  : {
+                    maskImage:
+                      "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
+                  }
+              }
             >
-              {filtered.map((item, idx) => (
-                <GalleryMarqueeCard
-                  key={`clone-${copyIdx}-${item.id}`}
-                  item={item}
-                  index={idx}
-                  isClone
-                  onOpen={() => handleCardClick(idx)}
-                />
-              ))}
+              <div
+                ref={(el) => {
+                  trackRefs.current[rowIdx] = el;
+                }}
+                className="flex w-max items-stretch gap-4 will-change-transform"
+              >
+                {/* Primary Card Set */}
+                <div
+                  ref={(el) => {
+                    firstSetRefs.current[rowIdx] = el;
+                  }}
+                  className="flex shrink-0 items-stretch gap-4"
+                >
+                  {items.map(({ item, filteredIndex }) => (
+                    <GalleryMarqueeCard
+                      key={item.id}
+                      item={item}
+                      index={filteredIndex}
+                      onOpen={() => handleCardClick(filteredIndex)}
+                    />
+                  ))}
+                </div>
+
+                {/* Seamless Cloned Sets for Continuous Infinite Loop in Both Directions */}
+                {Array.from({ length: cloneCopies }).map((_, copyIdx) => (
+                  <div
+                    key={`row-${rowIdx}-clone-set-${copyIdx}`}
+                    aria-hidden="true"
+                    className="flex shrink-0 items-stretch gap-4"
+                  >
+                    {items.map(({ item, filteredIndex }) => (
+                      <GalleryMarqueeCard
+                        key={`row-${rowIdx}-clone-${copyIdx}-${item.id}`}
+                        item={item}
+                        index={filteredIndex}
+                        isClone
+                        onOpen={() => handleCardClick(filteredIndex)}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
       {/* Full-Screen Photo Popup Modal */}
@@ -424,62 +455,120 @@ function GalleryMarqueeCard({
   onOpen,
 }: GalleryMarqueeCardProps) {
   return (
-    <LiquidCard className="group flex w-[292px] shrink-0 flex-col justify-between p-4 sm:w-[332px] sm:p-4">
-      <div className="space-y-4">
-        {/* Clickable 5:4 Tall Editorial Photo Frame */}
-        <button
-          type="button"
-          tabIndex={isClone ? -1 : 0}
-          onClick={onOpen}
-          onContextMenu={(e) => e.preventDefault()}
-          aria-label={`View photo: ${item.title}`}
-          className="relative aspect-[5/4] w-full cursor-pointer overflow-hidden rounded-2xl border text-left select-none"
-          style={{
-            borderColor: "var(--cs-glass-border)",
-            backgroundColor: "var(--cs-control-bg)",
-          }}
-        >
-          <SafeImage
-            src={item.src}
-            alt={item.alt ?? item.title}
-            width={1200}
-            height={750}
-            className="h-full w-full object-cover transition-transform duration-500 select-none group-hover:scale-[1.04]"
-            style={item.focus ? { objectPosition: item.focus } : undefined}
-            fallback={<GalleryPhotoFallback item={item} index={index} />}
-          />
+    <button
+      type="button"
+      tabIndex={isClone ? -1 : 0}
+      onClick={onOpen}
+      onContextMenu={(e) => e.preventDefault()}
+      aria-label={`View photo: ${item.title}`}
+      className="gallery-hover-border group relative block aspect-[4/3] w-[316px] shrink-0 cursor-pointer overflow-hidden rounded-xl border p-0 text-left select-none transition-transform duration-300 ease-out hover:-translate-y-1 sm:w-[372px]"
+      style={{
+        borderColor: "var(--cs-glass-border)",
+        backgroundColor: "var(--cs-control-bg)",
+      }}
+    >
+      {/* Full-Bleed Edge-to-Edge Photo */}
+      <div className="absolute inset-0 h-full w-full overflow-hidden">
+        <SmartCropImage
+          src={item.src}
+          alt={item.alt ?? item.title}
+          width={1200}
+          height={900}
+          focus={item.focus}
+          className="block h-full w-full object-cover transition-transform duration-500 ease-out select-none group-hover:scale-[1.05]"
+          fallback={<GalleryPhotoFallback item={item} index={index} />}
+        />
+      </div>
 
-          {/* Top-Left Category Pill */}
-          <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full border border-white/20 bg-black/60 px-2.5 py-0.5 font-sans text-[11px] font-medium text-white backdrop-blur-md">
-            {item.category}
-          </span>
+      {/* Top Overlay: Category Pill + Year Badge */}
+      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-2">
+        <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 font-sans text-[11px] font-medium text-white backdrop-blur-md">
+          {item.category}
+        </span>
+        <span className="rounded-full border border-white/20 bg-black/55 px-2 py-0.5 font-sans text-[11px] font-semibold text-white/95 tabular-nums backdrop-blur-md">
+          {item.year}
+        </span>
+      </div>
 
-          {/* Bottom-Right Expand Indicator */}
-          <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-1 font-sans text-xs font-medium text-white opacity-85 backdrop-blur-md transition group-hover:scale-105 group-hover:opacity-100">
-            <Maximize2 className="h-3 w-3" aria-hidden="true" />
-            <span>view</span>
-          </span>
-        </button>
-
-        {/* Short Text Content */}
-        <div className="space-y-1 px-0.5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="truncate font-heading text-base font-semibold text-foreground">
-              {item.title}
-            </h3>
-            <span className="shrink-0 font-sans text-xs font-semibold text-accent tabular-nums">
-              {item.year}
-            </span>
-          </div>
-          <p className="truncate font-sans text-xs font-medium text-accent-secondary">
+      {/* Resting Bottom Scrim: Minimal Title + Org (fades cleanly as drawer rises) */}
+      <div className="pointer-events-none absolute -inset-x-px -bottom-px h-24 bg-gradient-to-t from-black/85 via-black/40 to-transparent transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0" />
+      <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-10 transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">
+        <div className="min-w-0">
+          <h3 className="truncate font-heading text-[15px] font-semibold text-white drop-shadow-sm">
+            {item.title}
+          </h3>
+          <p className="truncate font-sans text-xs text-white/75">
             {item.org}
-          </p>
-          <p className="line-clamp-2 font-sans text-xs leading-relaxed text-muted sm:text-[13px]">
-            {item.caption}
           </p>
         </div>
       </div>
-    </LiquidCard>
+
+      {/* Photo-First Frosted Caption Drawer (slides up seamlessly on hover/focus) */}
+      <div className="pointer-events-none absolute -inset-x-px -bottom-px z-20 translate-y-[102%] border-t border-white/10 bg-black/80 px-3.5 py-3 opacity-0 backdrop-blur-md transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="truncate font-heading text-sm font-semibold text-white sm:text-[15px]">
+            {item.title}
+          </h3>
+          <span className="inline-flex shrink-0 items-center gap-1 font-sans text-[11px] font-semibold text-accent">
+            <Maximize2 className="h-3 w-3" aria-hidden="true" />
+            <span>View</span>
+          </span>
+        </div>
+        <p className="truncate font-sans text-xs font-medium text-sky-300">
+          {item.org}
+        </p>
+        <p className="mt-1 line-clamp-2 font-sans text-xs leading-snug text-white/85">
+          {item.caption}
+        </p>
+      </div>
+    </button>
+  );
+}
+
+function SmartCropImage({
+  src,
+  alt,
+  width,
+  height,
+  focus,
+  className,
+  fallback,
+}: {
+  src?: string;
+  alt: string;
+  width: number;
+  height: number;
+  focus?: string;
+  className?: string;
+  fallback: React.ReactNode;
+}) {
+  const [portraitSrc, setPortraitSrc] = React.useState<string | null>(null);
+  const isPortrait = Boolean(src && portraitSrc === src);
+
+  const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = event.currentTarget;
+    if (
+      src &&
+      img.naturalHeight > 0 &&
+      img.naturalWidth / img.naturalHeight < 1.2
+    ) {
+      setPortraitSrc(src);
+    }
+  };
+
+  const objectPosition = focus ?? (isPortrait ? "50% 0%" : undefined);
+
+  return (
+    <SafeImage
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      onLoad={handleLoad}
+      className={className}
+      style={objectPosition ? { objectPosition } : undefined}
+      fallback={fallback}
+    />
   );
 }
 
@@ -593,7 +682,7 @@ function GalleryPopupModal({
       {...swipe}
     >
       <div
-        className="liquid-glass relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl p-4 sm:p-6"
+        className="liquid-glass relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Metadata & Close */}
@@ -610,7 +699,7 @@ function GalleryPopupModal({
                 {active.category}
               </span>
               <span className="font-sans text-xs font-medium text-muted tabular-nums">
-                {active.year} · {index + 1} / {count}
+                {active.year}
               </span>
             </div>
             <h3 className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
@@ -633,16 +722,17 @@ function GalleryPopupModal({
 
         {/* Large Image Stage with Prev / Next Controls */}
         <div
-          className="relative z-10 flex aspect-[16/10] w-full flex-1 items-center justify-center overflow-hidden rounded-2xl border bg-black/35 select-none"
+          className="relative z-10 flex aspect-[16/10] w-full flex-1 items-center justify-center overflow-hidden border bg-black/35 select-none"
           style={{ borderColor: "var(--cs-divider)" }}
         >
-          <SafeImage
+          <SmartCropImage
+            key={active.id}
             src={active.src}
             alt={active.alt ?? active.title}
             width={1600}
             height={1000}
-            className="max-h-[64vh] h-full w-full object-contain select-none"
-            style={active.focus ? { objectPosition: active.focus } : undefined}
+            focus={active.focus}
+            className="h-full w-full object-cover select-none"
             fallback={<GalleryPhotoFallback item={active} index={index} />}
           />
 
@@ -650,17 +740,23 @@ function GalleryPopupModal({
             <>
               <button
                 type="button"
-                onClick={() => step(-1)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  step(-1);
+                }}
                 aria-label="Previous photo"
-                className="absolute left-3 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/80"
+                className="absolute left-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/85"
               >
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                onClick={() => step(1)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  step(1);
+                }}
                 aria-label="Next photo"
-                className="absolute right-3 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/80"
+                className="absolute right-3 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/85"
               >
                 <ChevronRight className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -668,10 +764,22 @@ function GalleryPopupModal({
           ) : null}
         </div>
 
-        {/* Full Caption Footer */}
-        <p className="relative z-10 mt-3.5 font-sans text-sm leading-relaxed text-muted">
-          {active.caption}
-        </p>
+        {/* Full Caption Footer + Image Count */}
+        <div className="relative z-10 mt-3.5 flex items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 font-sans text-sm leading-relaxed text-muted">
+            {active.caption}
+          </p>
+
+          <span
+            className="shrink-0 rounded-full border px-2.5 py-1 font-sans text-xs font-medium text-muted tabular-nums"
+            style={{
+              borderColor: "var(--cs-divider)",
+              backgroundColor: "var(--cs-control-bg)",
+            }}
+          >
+            {index + 1} / {count}
+          </span>
+        </div>
       </div>
     </div>,
     document.body

@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowUpRight,
   Award,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
   ExternalLink,
   Maximize2,
   ShieldCheck,
@@ -30,10 +33,11 @@ type CertFilter = "All" | CertificationCategory;
 
 const CERT_FILTERS: CertFilter[] = [
   "All",
-  "Cloud & Security",
-  "Web & Programming",
+  "DevOps & Cloud",
+  "Web Development",
+  "Web Design",
   "Networking",
-  "AI & Data",
+  "Programming",
 ];
 
 const emptySubscribe = () => () => {};
@@ -42,30 +46,30 @@ export function CertificationsSection() {
   const [activeCategory, setActiveCategory] = React.useState<CertFilter>("All");
   const [selectedCert, setSelectedCert] =
     React.useState<CertificationItem | null>(null);
+  const [selectedBadgeCert, setSelectedBadgeCert] =
+    React.useState<CertificationItem | null>(null);
   const [canLeft, setCanLeft] = React.useState(false);
   const [canRight, setCanRight] = React.useState(true);
 
   const railRef = React.useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
 
-  const filtered = React.useMemo(() => {
-    if (activeCategory === "All") return certifications;
-    return certifications.filter((c) => c.category === activeCategory);
-  }, [activeCategory]);
+  const filtered =
+    activeCategory === "All"
+      ? certifications
+      : certifications.filter((c) => c.category === activeCategory);
 
-  const counts = React.useMemo(() => {
-    const map: Record<CertFilter, number> = {
-      All: certifications.length,
-      "Cloud & Security": 0,
-      "Web & Programming": 0,
-      Networking: 0,
-      "AI & Data": 0,
-    };
-    for (const c of certifications) {
-      map[c.category] += 1;
-    }
-    return map;
-  }, []);
+  const counts: Record<CertFilter, number> = {
+    All: certifications.length,
+    "DevOps & Cloud": 0,
+    "Web Development": 0,
+    "Web Design": 0,
+    Networking: 0,
+    Programming: 0,
+  };
+  for (const c of certifications) {
+    counts[c.category] += 1;
+  }
 
   const updateScrollEdges = React.useCallback(() => {
     const el = railRef.current;
@@ -104,8 +108,8 @@ export function CertificationsSection() {
           align="center"
           index="06"
           eyebrow="Certifications & Credentials"
-          title="Verified technical foundations."
-          description="Filter by domain and browse credentials across cloud, web engineering, networking, and AI."
+          title="Skills backed by credentials."
+          description="Verified certifications, digital badges, and coursework across DevOps, networking, web development, design, and programming."
         />
       </MotionReveal>
 
@@ -190,20 +194,51 @@ export function CertificationsSection() {
       <div
         ref={railRef}
         onScroll={updateScrollEdges}
-        className="no-scrollbar -mt-2 flex snap-x snap-mandatory gap-5 overflow-x-auto pt-2 pb-3"
+        className="no-scrollbar -mt-2 snap-x snap-mandatory overflow-x-auto pt-2 pb-3"
       >
-        {filtered.map((cert, idx) => (
-          <div
-            key={cert.id}
-            className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
+        <AnimatePresence
+          mode="wait"
+          initial={false}
+          onExitComplete={() => {
+            railRef.current?.scrollTo({ left: 0, behavior: "auto" });
+            requestAnimationFrame(updateScrollEdges);
+          }}
+        >
+          <motion.div
+            key={activeCategory}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+            transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
+            onAnimationComplete={updateScrollEdges}
+            className="flex w-max items-stretch gap-5"
           >
-            <CertificationCard
-              cert={cert}
-              index={idx}
-              onInspect={() => setSelectedCert(cert)}
-            />
-          </div>
-        ))}
+            {filtered.map((cert, idx) => (
+              <motion.div
+                key={cert.id}
+                initial={
+                  reduced ? false : { opacity: 0, y: 8, scale: 0.99 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  duration: 0.2,
+                  delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
+              >
+                <CertificationCard
+                  cert={cert}
+                  index={idx}
+                  onInspect={() => setSelectedCert(cert)}
+                  onViewBadge={
+                    cert.badge ? () => setSelectedBadgeCert(cert) : undefined
+                  }
+                />
+              </motion.div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* View-Only Credential Inspector Modal */}
@@ -211,6 +246,14 @@ export function CertificationsSection() {
         <CertificateModal
           cert={selectedCert}
           onClose={() => setSelectedCert(null)}
+        />
+      ) : null}
+
+      {/* Digital Badge Popup Modal */}
+      {selectedBadgeCert ? (
+        <BadgeModal
+          cert={selectedBadgeCert}
+          onClose={() => setSelectedBadgeCert(null)}
         />
       ) : null}
     </div>
@@ -221,9 +264,15 @@ interface CertificationCardProps {
   cert: CertificationItem;
   index: number;
   onInspect: () => void;
+  onViewBadge?: () => void;
 }
 
-function CertificationCard({ cert, index, onInspect }: CertificationCardProps) {
+function CertificationCard({
+  cert,
+  index,
+  onInspect,
+  onViewBadge,
+}: CertificationCardProps) {
   return (
     <LiquidCard className="flex w-full flex-col justify-between p-4 sm:p-5">
       <div className="space-y-4">
@@ -283,23 +332,39 @@ function CertificationCard({ cert, index, onInspect }: CertificationCardProps) {
         </div>
       </div>
 
-      {/* Topic Chips Footer */}
+      {/* Topic Chips + Optional View Badge Button */}
       <div
-        className="mt-4 flex flex-wrap gap-1.5 border-t pt-3.5"
+        className="mt-4 flex items-end justify-between gap-2.5 border-t pt-3.5"
         style={{ borderColor: "var(--cs-divider)" }}
       >
-        {cert.topics.map((topic) => (
-          <span
-            key={topic}
-            className="rounded-lg border px-2 py-0.5 font-sans text-xs text-foreground"
-            style={{
-              borderColor: "var(--cs-divider)",
-              backgroundColor: "var(--cs-control-bg)",
-            }}
+        <div className="flex flex-wrap gap-1.5">
+          {cert.topics.map((topic) => (
+            <span
+              key={topic}
+              className="rounded-lg border px-2 py-0.5 font-sans text-xs text-foreground"
+              style={{
+                borderColor: "var(--cs-divider)",
+                backgroundColor: "var(--cs-control-bg)",
+              }}
+            >
+              {topic}
+            </span>
+          ))}
+        </div>
+
+        {onViewBadge ? (
+          <button
+            type="button"
+            onClick={onViewBadge}
+            className="group inline-flex shrink-0 cursor-pointer items-center gap-1 py-0.5 font-sans text-xs font-semibold whitespace-nowrap text-accent underline-offset-4 transition hover:underline"
           >
-            {topic}
-          </span>
-        ))}
+            <span>View Badge</span>
+            <ArrowUpRight
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              aria-hidden="true"
+            />
+          </button>
+        ) : null}
       </div>
     </LiquidCard>
   );
@@ -383,6 +448,8 @@ function CertificateModal({
     () => true,
     () => false
   );
+  const [copiedCode, setCopiedCode] = React.useState(false);
+  const copyTimerRef = React.useRef<number | null>(null);
 
   useModalBack(true, onClose);
 
@@ -395,8 +462,27 @@ function CertificateModal({
     return () => {
       unlock();
       window.removeEventListener("keydown", onKeyDown);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
     };
   }, [onClose]);
+
+  const handleCopyCode = async () => {
+    if (!cert.verificationCode) return;
+    try {
+      await navigator.clipboard.writeText(cert.verificationCode);
+      setCopiedCode(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCode(false);
+      }, 2000);
+    } catch {
+      setCopiedCode(false);
+    }
+  };
 
   if (!isClient) return null;
 
@@ -410,7 +496,7 @@ function CertificateModal({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className="liquid-glass relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl p-4 sm:p-6"
+        className="liquid-glass relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Modal Top Bar */}
@@ -450,7 +536,7 @@ function CertificateModal({
 
         {/* View-Only Certificate Preview Stage */}
         <div
-          className="relative z-10 flex max-h-[54vh] min-h-[220px] w-full flex-1 items-center justify-center overflow-hidden rounded-2xl border bg-black/30 select-none"
+          className="relative z-10 flex max-h-[54vh] min-h-[220px] w-full flex-1 items-center justify-center overflow-hidden border bg-black/30 select-none"
           style={{ borderColor: "var(--cs-divider)" }}
         >
           <SafeImage
@@ -491,31 +577,212 @@ function CertificateModal({
               ))}
             </div>
 
-            {cert.credentialUrl ? (
-              <a
-                href={cert.credentialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 font-sans text-xs font-semibold text-white shadow-md transition hover:scale-[1.02] sm:text-[13px]"
-                style={{ background: "var(--cs-btn-primary)" }}
-              >
-                <span>View Credentials</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 font-sans text-xs text-muted">
-                <ShieldCheck
-                  className="h-3.5 w-3.5 text-accent-secondary"
-                  aria-hidden="true"
-                />
-                <span>View-Only Credential</span>
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {cert.verificationCode ? (
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  aria-label={
+                    copiedCode
+                      ? "Verification code copied"
+                      : `Copy verification code ${cert.verificationCode}`
+                  }
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 font-sans text-xs font-medium text-foreground transition hover:border-accent sm:text-[13px]"
+                  style={{
+                    borderColor: "var(--cs-glass-border)",
+                    backgroundColor: "var(--cs-control-bg)",
+                  }}
+                >
+                  <span className="text-muted">Verification Code:</span>
+                  <span className="font-semibold tracking-wide text-foreground">
+                    {cert.verificationCode}
+                  </span>
+                  {copiedCode ? (
+                    <Check
+                      className="h-3.5 w-3.5 text-emerald-500"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Copy
+                      className="h-3.5 w-3.5 text-muted"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              ) : null}
+
+              {cert.credentialUrl ? (
+                <a
+                  href={cert.credentialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 font-sans text-xs font-semibold text-white shadow-md transition hover:scale-[1.02] sm:text-[13px]"
+                  style={{ background: "var(--cs-btn-primary)" }}
+                >
+                  <span>View Credentials</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-sans text-xs text-muted">
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 text-accent-secondary"
+                    aria-hidden="true"
+                  />
+                  <span>View-Only Credential</span>
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </div>,
     document.body
+  );
+}
+
+function BadgeModal({
+  cert,
+  onClose,
+}: {
+  cert: CertificationItem;
+  onClose: () => void;
+}) {
+  const isClient = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  useModalBack(true, onClose);
+
+  React.useEffect(() => {
+    const unlock = lockScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
+
+  if (!isClient) return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${cert.title} digital badge`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
+      onClick={onClose}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div
+        className="liquid-glass relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl p-5 sm:p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Top Bar */}
+        <div className="relative z-10 mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-semibold"
+              style={{
+                backgroundColor: "var(--cs-pill-bg)",
+                color: "var(--cs-pill-text)",
+              }}
+            >
+              <Award className="h-3 w-3" aria-hidden="true" />
+              <span>Digital Badge</span>
+            </span>
+            <h3 className="font-heading text-lg leading-snug font-semibold text-foreground sm:text-xl">
+              {cert.title}
+            </h3>
+            <p className="font-sans text-xs font-medium text-accent sm:text-[13px]">
+              {cert.issuer}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close badge viewer"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--cs-glass-border)] bg-[var(--cs-control-bg)] text-foreground transition hover:border-accent"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Badge Showcase Stage */}
+        <div
+          className="relative z-10 flex aspect-square w-full items-center justify-center overflow-hidden border p-5 select-none"
+          style={{
+            borderColor: "var(--cs-divider)",
+            background:
+              "radial-gradient(circle at 50% 42%, rgba(234, 88, 12, 0.16) 0%, var(--cs-control-bg) 70%)",
+          }}
+        >
+          <SafeImage
+            src={cert.badge ?? ""}
+            alt={`${cert.title} digital badge`}
+            width={640}
+            height={640}
+            className="h-full w-full object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.32)] select-none"
+            fallback={<BadgePreviewFallback cert={cert} />}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 select-none"
+            onContextMenu={(e) => e.preventDefault()}
+          />
+        </div>
+
+        {/* Footer Meta + Optional Verification Link */}
+        <div className="relative z-10 mt-4 flex items-center justify-between gap-3">
+          <span className="font-sans text-xs text-muted tabular-nums">
+            {cert.shortIssuer} · Issued {cert.issued}
+          </span>
+
+          {cert.credentialUrl ? (
+            <a
+              href={cert.credentialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 font-sans text-xs font-semibold text-white shadow-md transition hover:scale-[1.02]"
+              style={{ background: "var(--cs-btn-primary)" }}
+            >
+              <span>View Credentials</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function BadgePreviewFallback({ cert }: { cert: CertificationItem }) {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-center">
+      <div
+        className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-accent/40 text-white shadow-lg"
+        style={{ background: "var(--cs-btn-primary)" }}
+      >
+        <Award className="h-11 w-11" aria-hidden="true" />
+      </div>
+      <div className="space-y-1 px-4">
+        <p className="font-heading text-sm font-semibold text-foreground">
+          {cert.shortIssuer} Verified Badge
+        </p>
+        <p className="font-sans text-xs text-muted">
+          Drop badge image at{" "}
+          <span className="font-medium text-foreground">
+            /public{cert.badge}
+          </span>
+        </p>
+      </div>
+    </div>
   );
 }
 

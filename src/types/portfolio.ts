@@ -21,6 +21,7 @@ export interface ProfileIdentity {
   tagline: string;
   location: string;
   email: string;
+  phone?: string;
   openTo: string;
   copyrightYear: number;
   links: {
@@ -172,10 +173,11 @@ export interface CompetitionItem {
 }
 
 export type CertificationCategory =
-  | "Cloud & Security"
+  | "DevOps & Cloud"
+  | "Web Design"
   | "Networking"
-  | "Web & Programming"
-  | "AI & Data";
+  | "Web Development"
+  | "Programming";
 
 export interface CertificationItem {
   id: string;
@@ -190,13 +192,15 @@ export interface CertificationItem {
   image?: string;
   badge?: string;
   credentialUrl?: string;
+  verificationCode?: string;
 }
 
 export type BeyondCategory =
-  | "Competitions"
+  | "Volunteering"
   | "Exhibitions & Tech"
   | "Community & Leadership"
-  | "Creative & Life";
+  | "Life"
+  | "Industry Visits";
 
 export interface GalleryItem {
   id: string;

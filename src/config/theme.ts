@@ -11,6 +11,6 @@ export const activeTheme = {
     mono: "IBM Plex Mono",
   },
   modes: ["dark", "light"] as const,
-  defaultMode: "dark" as const,
+  defaultMode: "system" as const,
 } as const;
 

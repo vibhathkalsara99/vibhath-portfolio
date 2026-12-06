@@ -163,6 +163,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (!res.ok) {
+      const errorBody = await res.text().catch(() => "");
+      console.error("[api/contact] Resend error:", res.status, errorBody);
       return NextResponse.json(
         {
           ok: false,

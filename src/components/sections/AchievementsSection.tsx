@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -307,28 +307,56 @@ export function AchievementsSection() {
         <div
           ref={railRef}
           onScroll={updateScrollEdges}
-          className="no-scrollbar -mt-2 flex snap-x snap-mandatory gap-5 overflow-x-auto pt-2 pb-3"
+          className="no-scrollbar -mt-2 snap-x snap-mandatory overflow-x-auto pt-2 pb-3"
         >
-          {deckItems.map((item, idx) => {
-            const firstSrc = item.photos[0]?.src;
-            return (
-              <div
-                key={item.id}
-                className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
-              >
-                <PodiumDeckCard
-                  item={item}
-                  index={idx}
-                  canOpenPhotos={Boolean(
-                    firstSrc && hasRealPhoto[firstSrc] !== false
-                  )}
-                  onOpenPhotos={(photos, label) =>
-                    setLightboxData({ photos, label })
-                  }
-                />
-              </div>
-            );
-          })}
+          <AnimatePresence
+            mode="wait"
+            initial={false}
+            onExitComplete={() => {
+              railRef.current?.scrollTo({ left: 0, behavior: "auto" });
+              requestAnimationFrame(updateScrollEdges);
+            }}
+          >
+            <motion.div
+              key={activeFilter}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
+              onAnimationComplete={updateScrollEdges}
+              className="flex w-max items-stretch gap-5"
+            >
+              {deckItems.map((item, idx) => {
+                const firstSrc = item.photos[0]?.src;
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={
+                      reduced ? false : { opacity: 0, y: 8, scale: 0.99 }
+                    }
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{
+                      duration: 0.2,
+                      delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
+                  >
+                    <PodiumDeckCard
+                      item={item}
+                      index={idx}
+                      canOpenPhotos={Boolean(
+                        firstSrc && hasRealPhoto[firstSrc] !== false
+                      )}
+                      onOpenPhotos={(photos, label) =>
+                        setLightboxData({ photos, label })
+                      }
+                    />
+                  </motion.div>
+                );
+              })}
+            </motion.div>
+          </AnimatePresence>
         </div>
       ) : null}
 
@@ -365,14 +393,33 @@ function ChampionSpotlightCard({
   return (
     <LiquidCard
       interactive={false}
-      className="p-5 sm:p-7 lg:p-8"
+      className="champion-spotlight-card overflow-hidden p-5 sm:p-7 lg:p-8"
       style={{
         borderColor: "var(--cs-pill-border)",
         boxShadow:
-          "0 18px 42px -18px rgba(234, 88, 12, 0.32), var(--cs-shadow)",
+          "0 20px 48px -18px rgba(234, 88, 12, 0.36), var(--cs-shadow)",
       }}
     >
-      <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
+      {/* Subtle Breathing Copper-Gold Corner Aura */}
+      <div
+        aria-hidden="true"
+        className="champion-aura-orb pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full blur-3xl"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(249, 115, 22, 0.24) 0%, rgba(251, 191, 36, 0.1) 45%, transparent 72%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="champion-aura-orb pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full blur-3xl"
+        style={{
+          animationDelay: "3s",
+          background:
+            "radial-gradient(circle, rgba(2, 132, 199, 0.16) 0%, rgba(234, 88, 12, 0.1) 50%, transparent 72%)",
+        }}
+      />
+
+      <div className="relative z-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Left Showcase Photo Frame */}
         <div className="lg:col-span-6">
           <div
@@ -417,6 +464,12 @@ function ChampionSpotlightCard({
               fallback={<ChampionPhotoFallback item={item} />}
             />
 
+            {/* Specular Light Glint Across Photo on Hover */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/18 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full"
+            />
+
             {canOpenPhotos ? (
               <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3 py-1.5 font-sans text-xs font-medium text-white backdrop-blur-md transition group-hover:scale-105 group-hover:bg-black/85">
                 <Maximize2 className="h-3 w-3" aria-hidden="true" />
@@ -432,14 +485,18 @@ function ChampionSpotlightCard({
         <div className="min-w-0 space-y-3 lg:col-span-6">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="inline-flex items-center rounded-full border px-3 py-1 font-sans text-xs font-semibold uppercase tracking-[0.14em]"
+              className="champion-badge-shimmer inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-sans text-xs font-semibold uppercase tracking-[0.14em]"
               style={{
                 backgroundColor: "var(--cs-pill-bg)",
                 color: "var(--cs-pill-text)",
                 borderColor: "var(--cs-pill-border)",
               }}
             >
-              {item.result}
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+              </span>
+              <span>{item.result}</span>
             </span>
           </div>
 

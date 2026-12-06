@@ -7,9 +7,9 @@ import {
   Check,
   CheckCircle2,
   Copy,
-  FileText,
   Loader2,
   Mail,
+  Phone,
   Send,
 } from "lucide-react";
 import { LiquidCard } from "@/components/ui/LiquidCard";
@@ -49,6 +49,16 @@ export function ContactSection() {
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
     };
   }, []);
+
+  // Auto-fade the success banner away after 5 seconds
+  React.useEffect(() => {
+    if (status !== "success") return;
+    const timer = window.setTimeout(() => {
+      setStatus("idle");
+      setFeedback("");
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   const handleCopyEmail = async () => {
     try {
@@ -120,13 +130,13 @@ export function ContactSection() {
         setStatus("error");
         setFeedback(
           data.error ||
-            `Couldn't send your message right now. Please email ${profile.email} directly.`
+          `Couldn't send your message right now. Please email ${profile.email} directly.`
         );
         return;
       }
 
       setStatus("success");
-      setFeedback("Thanks for reaching out—your message has been delivered!");
+      setFeedback("Thanks for reaching out! your message has been delivered!");
       setName("");
       setEmail("");
       setSubject("");
@@ -154,7 +164,7 @@ export function ContactSection() {
           index="08"
           eyebrow="Contact"
           title="Let’s build something meaningful."
-          description="Open to software engineering internships, full-stack collaborations, and technical conversations."
+          description="Open to software engineering & DevOps internships and collaborations."
         />
       </MotionReveal>
 
@@ -233,16 +243,15 @@ export function ContactSection() {
                 <LinkedinIcon className="h-4.5 w-4.5" />
               </a>
 
-              {profile.links.cv ? (
+              {profile.phone ? (
                 <a
-                  href={profile.links.cv}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Download CV"
-                  title="Download CV"
-                  className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-accent transition hover:text-foreground"
+                  href={`tel:${profile.phone.replace(/\s+/g, "")}`}
+                  aria-label={`Call ${profile.phone}`}
+                  title={`Call ${profile.phone}`}
+                  className="liquid-glass liquid-glass-interactive inline-flex h-10 items-center gap-2 rounded-full px-3.5 font-sans text-xs font-semibold text-foreground transition hover:text-accent sm:text-[13px]"
                 >
-                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  <Phone className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  <span className="tabular-nums">{profile.phone}</span>
                 </a>
               ) : null}
             </div>
@@ -417,65 +426,72 @@ export function ContactSection() {
               ) : null}
             </div>
 
-            {/* Delivery Status Feedback Banner */}
-            <AnimatePresence mode="wait">
-              {status === "success" || status === "error" ? (
-                <motion.div
-                  key={status}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.22 }}
-                  role="status"
-                  aria-live="polite"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 font-sans text-xs sm:text-sm"
-                  style={
-                    status === "success"
-                      ? {
-                          borderColor: "var(--cs-pill-border)",
-                          backgroundColor: "var(--cs-pill-bg)",
-                          color: "var(--cs-foreground)",
-                        }
-                      : {
-                          borderColor: "rgba(239, 68, 68, 0.35)",
-                          backgroundColor: "rgba(239, 68, 68, 0.1)",
-                          color: "var(--cs-foreground)",
-                        }
-                  }
-                >
-                  <div className="flex items-start gap-2.5">
-                    {status === "success" ? (
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <AlertCircle
-                        className="mt-0.5 h-4 w-4 shrink-0 text-red-400"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{feedback}</span>
-                  </div>
-
-                  {status === "error" ? (
-                    <a
-                      href={mailtoHref}
-                      className="shrink-0 font-semibold text-accent underline underline-offset-4 hover:opacity-85"
+            {/* Status Feedback (left) + Submit Button (right) — static card height */}
+            <div className="flex min-h-[46px] flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <AnimatePresence mode="wait">
+                  {status === "success" || status === "error" ? (
+                    <motion.div
+                      key={status}
+                      initial={{ opacity: 0, x: -12, scale: 0.97, filter: "blur(4px)" }}
+                      animate={{ opacity: 1, x: 0, scale: 1, filter: "blur(0px)" }}
+                      exit={{
+                        opacity: 0,
+                        x: -8,
+                        scale: 0.98,
+                        filter: "blur(3px)",
+                        transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+                      }}
+                      transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
+                      role="status"
+                      aria-live="polite"
+                      className="inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3.5 py-2.5 font-sans text-xs sm:text-[13px]"
+                      style={
+                        status === "success"
+                          ? {
+                            borderColor: "var(--cs-pill-border)",
+                            backgroundColor: "var(--cs-pill-bg)",
+                            color: "var(--cs-foreground)",
+                          }
+                          : {
+                            borderColor: "rgba(239, 68, 68, 0.35)",
+                            backgroundColor: "rgba(239, 68, 68, 0.1)",
+                            color: "var(--cs-foreground)",
+                          }
+                      }
                     >
-                      Email directly ↗
-                    </a>
-                  ) : null}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                      <div className="flex items-center gap-2">
+                        {status === "success" ? (
+                          <CheckCircle2
+                            className="h-4 w-4 shrink-0 text-accent"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <AlertCircle
+                            className="h-4 w-4 shrink-0 text-red-400"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>{feedback}</span>
+                      </div>
 
-            {/* Submit Button Row */}
-            <div className="flex items-center justify-end pt-2">
+                      {status === "error" ? (
+                        <a
+                          href={mailtoHref}
+                          className="shrink-0 font-semibold text-accent underline underline-offset-4 hover:opacity-85"
+                        >
+                          Email directly ↗
+                        </a>
+                      ) : null}
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+
               <button
                 type="submit"
                 disabled={status === "submitting"}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 font-sans text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 self-end rounded-xl px-6 py-3 font-sans text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70 sm:self-auto"
                 style={{ background: "var(--cs-btn-primary)" }}
               >
                 {status === "submitting" ? (

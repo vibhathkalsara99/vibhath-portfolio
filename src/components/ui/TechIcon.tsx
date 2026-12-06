@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ArrowLeftRight, Braces } from "lucide-react";
 import {
+  siAnsible,
   siArduino,
   siC,
   siCplusplus,
@@ -28,12 +29,14 @@ import {
   siMongodb,
   siMysql,
   siNextdotjs,
+  siNginx,
   siNodedotjs,
   siOpencv,
   siOpenjdk,
   siPostgresql,
   siPostman,
   siPrisma,
+  siPrometheus,
   siPython,
   siRaspberrypi,
   siReact,
@@ -43,6 +46,7 @@ import {
   siSupabase,
   siSwagger,
   siTailwindcss,
+  siTerraform,
   siTypescript,
   siVercel,
   siVite,
@@ -116,6 +120,10 @@ const ICON_MAP: Record<string, SimpleIcon> = {
   easyeda: siEasyeda,
   opencv: siOpencv,
   "computer vision": siOpencv,
+  terraform: siTerraform,
+  prometheus: siPrometheus,
+  ansible: siAnsible,
+  nginx: siNginx,
 };
 
 interface TechIconProps {

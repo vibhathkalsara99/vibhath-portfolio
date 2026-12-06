@@ -21,6 +21,7 @@
 
   /* Liquid Glass Surface */
   --cs-glass-bg: rgba(255, 255, 255, 0.82);
+  --cs-nav-bg: rgba(255, 255, 255, 0.86);
   --cs-glass-border: rgba(15, 23, 42, 0.14);
   --cs-glass-border-hover: rgba(194, 65, 12, 0.48);
   --cs-specular: rgba(255, 255, 255, 0.95);
@@ -59,6 +60,7 @@
 
   /* Liquid Glass Surface */
   --cs-glass-bg: rgba(17, 25, 34, 0.56);
+  --cs-nav-bg: rgba(11, 17, 24, 0.86);
   --cs-glass-border: rgba(226, 232, 240, 0.16);
   --cs-glass-border-hover: rgba(251, 146, 60, 0.42);
   --cs-specular: rgba(255, 237, 213, 0.32);
@@ -197,25 +199,50 @@
     color: transparent;
   }
 
-  /* Compact Horizontal Expanding Projects Deck */
+  /* Horizontal Expanding Projects Deck (1 expanded + 3 visible spines) */
   .projects-deck-row {
     display: flex;
     align-items: stretch;
-    gap: 10px;
-    height: 550px;
+    gap: 0;
+    height: 510px;
+  }
+
+  @media (min-width: 1280px) {
+    .projects-deck-row {
+      height: 535px;
+    }
   }
 
   .projects-deck-panel {
     position: relative;
     overflow: hidden;
-    flex-basis: 58px;
-    min-width: 58px;
+    flex-basis: 60px;
+    min-width: 60px;
     flex-shrink: 0;
-    will-change: flex-grow;
+    margin-right: 10px;
+    will-change: flex-grow, flex-basis, opacity;
     transition:
       flex-grow 540ms cubic-bezier(0.22, 1, 0.36, 1),
+      flex-basis 540ms cubic-bezier(0.22, 1, 0.36, 1),
+      min-width 540ms cubic-bezier(0.22, 1, 0.36, 1),
+      margin-right 540ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 360ms ease,
       border-color 320ms ease,
       background-color 320ms ease;
+  }
+
+  .projects-deck-panel[data-last-visible="true"] {
+    margin-right: 0;
+  }
+
+  .projects-deck-panel[data-visible="false"] {
+    flex-basis: 0px;
+    min-width: 0px;
+    flex-grow: 0;
+    margin-right: 0px;
+    border-width: 0px;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .projects-deck-panel[data-active="true"] {
@@ -227,24 +254,25 @@
     flex-grow: 0;
   }
 
-  .projects-deck-panel[data-active="false"]:hover {
+  .projects-deck-panel[data-visible="true"][data-active="false"]:hover {
     border-color: var(--cs-glass-border-hover);
   }
 
   .projects-deck-spine-layer {
     position: absolute;
     inset: 0;
-    width: 58px;
+    width: 60px;
     transition: opacity 240ms ease;
   }
 
-  .projects-deck-panel[data-active="true"] .projects-deck-spine-layer {
+  .projects-deck-panel[data-active="true"] .projects-deck-spine-layer,
+  .projects-deck-panel[data-visible="false"] .projects-deck-spine-layer {
     opacity: 0;
     pointer-events: none;
     transition: opacity 150ms ease;
   }
 
-  .projects-deck-panel[data-active="false"] .projects-deck-spine-layer {
+  .projects-deck-panel[data-visible="true"][data-active="false"] .projects-deck-spine-layer {
     opacity: 1;
     pointer-events: auto;
     transition: opacity 260ms ease 180ms;
@@ -287,7 +315,7 @@
   .projects-deck-body {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1.5rem;
     flex: 1 1 auto;
     min-height: 0;
   }
@@ -295,7 +323,7 @@
   .projects-deck-media {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1.15rem;
     width: 100%;
     flex-shrink: 0;
   }
@@ -314,17 +342,17 @@
     }
 
     .projects-deck-media {
-      width: clamp(260px, 40%, 332px);
+      width: clamp(300px, 41%, 385px);
     }
   }
 
   @media (min-width: 1280px) {
     .projects-deck-body {
-      gap: 1.75rem;
+      gap: 2rem;
     }
 
     .projects-deck-media {
-      width: clamp(290px, 40%, 352px);
+      width: clamp(340px, 42%, 420px);
     }
   }
 
@@ -565,11 +593,190 @@
   animation: pcbSignalPulse 3.6s cubic-bezier(0.4, 0, 0.2, 1) var(--pulse-delay, 0s) infinite;
 }
 
+@keyframes galleryBottomBorderSweep {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.gallery-hover-border {
+  position: relative;
+}
+
+.gallery-hover-border::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  pointer-events: none;
+  z-index: 30;
+  opacity: 0;
+  box-shadow: 0 -2px 10px rgba(249, 115, 22, 0.45);
+  background-image: linear-gradient(
+    90deg,
+    rgba(234, 88, 12, 0.25) 0%,
+    rgba(234, 88, 12, 0.25) 20%,
+    #f97316 40%,
+    #fdba74 52%,
+    #38bdf8 66%,
+    rgba(234, 88, 12, 0.25) 84%,
+    rgba(234, 88, 12, 0.25) 100%
+  );
+  background-size: 200% 100%;
+  transition: opacity 260ms ease;
+}
+
+.gallery-hover-border:hover::after,
+.gallery-hover-border:focus-visible::after {
+  opacity: 1;
+  animation: galleryBottomBorderSweep 2.4s linear infinite;
+}
+
+/* ==================== CHAMPION SPOTLIGHT CARD ANIMATIONS ==================== */
+@property --champion-border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes championBorderOrbit {
+  to {
+    --champion-border-angle: 360deg;
+  }
+}
+
+@keyframes championAuraPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes championBadgeShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  42% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.champion-spotlight-card {
+  position: relative;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 360ms ease;
+}
+
+.champion-spotlight-card:hover {
+  transform: translateY(-4px);
+}
+
+/* Slow orbital Copper-Gold perimeter beam */
+.champion-spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  z-index: 20;
+  background: conic-gradient(
+    from var(--champion-border-angle),
+    transparent 0deg,
+    transparent 215deg,
+    rgba(234, 88, 12, 0.42) 258deg,
+    #f97316 296deg,
+    #fde68a 318deg,
+    #fb923c 340deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.88;
+  animation: championBorderOrbit 7.5s linear infinite;
+  transition: opacity 280ms ease;
+}
+
+.champion-spotlight-card:hover::after {
+  opacity: 1;
+}
+
+.champion-aura-orb {
+  animation: championAuraPulse 6s ease-in-out infinite;
+}
+
+.champion-badge-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.champion-badge-shimmer::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 45%;
+  height: 140%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  animation: championBadgeShimmer 4.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-tech-float-a,
   .animate-tech-float-b,
   .animate-terminal-enter,
-  .animate-pcb-pulse {
+  .animate-pcb-pulse,
+  .champion-aura-orb {
     animation: none;
+  }
+
+  .gallery-hover-border:hover::after,
+  .gallery-hover-border:focus-visible::after {
+    animation: none;
+    background-size: 100% 100%;
+    background-image: linear-gradient(90deg, #f97316, #38bdf8);
+  }
+
+  .champion-spotlight-card::after {
+    animation: none;
+    background: linear-gradient(135deg, #f97316, #fde68a, #ea580c);
+    opacity: 0.7;
+  }
+
+  .champion-badge-shimmer::after {
+    animation: none;
+    opacity: 0;
   }
 }
