@@ -11,9 +11,8 @@ export function SmoothScroll() {
     if (reduced) return;
 
     const lenis = new Lenis({
-      duration: 0.92,
+      duration: 1.05,
       smoothWheel: true,
-      wheelMultiplier: 1,
       touchMultiplier: 1.5,
     });
 
@@ -21,33 +20,13 @@ export function SmoothScroll() {
 
     let rafId = 0;
     const raf = (time: number) => {
-      rafId = 0;
-      if (document.hidden) return;
       lenis.raf(time);
       rafId = requestAnimationFrame(raf);
     };
-
-    const start = () => {
-      if (!rafId && !document.hidden) {
-        rafId = requestAnimationFrame(raf);
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      } else {
-        start();
-      }
-    };
-
-    start();
-    document.addEventListener("visibilitychange", onVisibility);
+    rafId = requestAnimationFrame(raf);
 
     return () => {
       cancelAnimationFrame(rafId);
-      document.removeEventListener("visibilitychange", onVisibility);
       if (window.__portfolioLenis === lenis) {
         delete window.__portfolioLenis;
       }

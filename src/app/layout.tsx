@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Manrope } from "next/font/google";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
+import { CustomScrollbar } from "@/components/layout/CustomScrollbar";
 import { Footer } from "@/components/layout/Footer";
 import { IntroOverlay } from "@/components/layout/IntroOverlay";
 import { Navbar } from "@/components/layout/Navbar";
@@ -89,7 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           attribute="class"
           defaultTheme={activeTheme.defaultMode}
           enableSystem
-          disableTransitionOnChange={false}
+          disableTransitionOnChange
         >
           <IntroProvider>
             <SmoothScroll />
@@ -101,6 +102,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </main>
             <Footer />
             <ScrollToTop />
+            <CustomScrollbar />
           </IntroProvider>
         </ThemeProvider>
       </body>

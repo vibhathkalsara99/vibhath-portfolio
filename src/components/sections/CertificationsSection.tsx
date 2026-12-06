@@ -491,12 +491,12 @@ function CertificateModal({
       role="dialog"
       aria-modal="true"
       aria-label={`${cert.title} credential viewer`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
+      className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
       onClick={onClose}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className="liquid-glass relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl p-4 sm:p-6"
+        className="liquid-glass modal-panel-enter relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Modal Top Bar */}
@@ -544,8 +544,6 @@ function CertificateModal({
             alt={`${cert.title} certificate`}
             width={1600}
             height={1000}
-            sizes="(max-width: 1024px) 92vw, 980px"
-            quality={88}
             className="max-h-[54vh] h-full w-full object-contain select-none"
             fallback={<CertificatePreviewFallback cert={cert} index={0} />}
           />
@@ -676,12 +674,12 @@ function BadgeModal({
       role="dialog"
       aria-modal="true"
       aria-label={`${cert.title} digital badge`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
+      className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
       onClick={onClose}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className="liquid-glass relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl p-5 sm:p-6"
+        className="liquid-glass modal-panel-enter relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl p-5 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Bar */}

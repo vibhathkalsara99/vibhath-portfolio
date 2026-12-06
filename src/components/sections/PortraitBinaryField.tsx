@@ -19,6 +19,24 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+const DARK_BINARY_PALETTE = {
+  base: "148, 163, 184",
+  copper: "251, 146, 60",
+  steel: "56, 189, 248",
+  baseAlpha: 0.24,
+  peakAlpha: 0.94,
+  font: '500 13px "IBM Plex Mono", ui-monospace, monospace',
+};
+
+const LIGHT_BINARY_PALETTE = {
+  base: "15, 23, 42",
+  copper: "194, 65, 12",
+  steel: "3, 105, 161",
+  baseAlpha: 0.3,
+  peakAlpha: 0.96,
+  font: '600 13.5px "IBM Plex Mono", ui-monospace, monospace',
+};
+
 export function PortraitBinaryField() {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
@@ -26,6 +44,13 @@ export function PortraitBinaryField() {
   const reduced = useReducedMotion();
 
   const isDark = resolvedTheme !== "light";
+  const isDarkRef = React.useRef(isDark);
+  const redrawRef = React.useRef<(() => void) | null>(null);
+
+  React.useLayoutEffect(() => {
+    isDarkRef.current = isDark;
+    redrawRef.current?.();
+  }, [isDark]);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -47,29 +72,11 @@ export function PortraitBinaryField() {
     let lastTime = performance.now();
     let flipAccum = 0;
 
-    const palette = isDark
-      ? {
-          base: "148, 163, 184",
-          copper: "251, 146, 60",
-          steel: "56, 189, 248",
-          baseAlpha: 0.24,
-          peakAlpha: 0.94,
-          font: '500 13px "IBM Plex Mono", ui-monospace, monospace',
-        }
-      : {
-          base: "15, 23, 42",
-          copper: "194, 65, 12",
-          steel: "3, 105, 161",
-          baseAlpha: 0.3,
-          peakAlpha: 0.96,
-          font: '600 13.5px "IBM Plex Mono", ui-monospace, monospace',
-        };
-
     const seed = () => {
       const rect = wrap.getBoundingClientRect();
       width = Math.max(240, Math.round(rect.width));
       height = Math.max(240, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -119,7 +126,9 @@ export function PortraitBinaryField() {
 
     const draw = (now: number) => {
       rafId = 0;
-      if (document.hidden) return;
+      const palette = isDarkRef.current
+        ? DARK_BINARY_PALETTE
+        : LIGHT_BINARY_PALETTE;
       const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -207,27 +216,23 @@ export function PortraitBinaryField() {
     });
     ro.observe(wrap);
 
-    const onVisibility = () => {
-      if (document.hidden) {
+    redrawRef.current = () => {
+      if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
-      } else if (visible && !reduced) {
-        start();
       }
+      draw(performance.now());
     };
-
-    document.addEventListener("visibilitychange", onVisibility);
-
     seed();
     draw(performance.now());
 
     return () => {
+      redrawRef.current = null;
       cancelAnimationFrame(rafId);
-      document.removeEventListener("visibilitychange", onVisibility);
       io.disconnect();
       ro.disconnect();
     };
-  }, [isDark, reduced]);
+  }, [reduced]);
 
   return (
     <div

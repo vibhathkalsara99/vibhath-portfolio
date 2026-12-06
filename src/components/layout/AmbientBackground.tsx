@@ -51,11 +51,34 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
+const DARK_PALETTE = {
+  baseRgb: "148, 163, 184",
+  copperRgb: "251, 146, 60",
+  steelRgb: "56, 189, 248",
+  baseEdge: 0.2,
+  baseNode: 0.34,
+};
+
+const LIGHT_PALETTE = {
+  baseRgb: "51, 65, 85",
+  copperRgb: "194, 65, 12",
+  steelRgb: "2, 132, 199",
+  baseEdge: 0.18,
+  baseNode: 0.32,
+};
+
 export function AmbientBackground() {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const { resolvedTheme } = useTheme();
   const reduced = useReducedMotion();
   const isDark = resolvedTheme !== "light";
+  const isDarkRef = React.useRef(isDark);
+  const redrawRef = React.useRef<(() => void) | null>(null);
+
+  React.useLayoutEffect(() => {
+    isDarkRef.current = isDark;
+    redrawRef.current?.();
+  }, [isDark]);
 
   React.useEffect(() => {
     const canvas = canvasRef.current;
@@ -67,14 +90,8 @@ export function AmbientBackground() {
     let width = window.innerWidth;
     let height = window.innerHeight;
     let nodes: HaloNode[] = [];
-    let posX: Float32Array = new Float32Array(0);
-    let posY: Float32Array = new Float32Array(0);
-    let cachedZoneEls: HTMLElement[] = [];
     let clearZones: ClearZone[] = [];
-    let elsDirty = true;
     let zonesDirty = true;
-    let lastZoneCollect = 0;
-    let moTimer: number | null = null;
     const waves: ClickWave[] = [];
 
     const pointer = {
@@ -86,40 +103,14 @@ export function AmbientBackground() {
       strength: 0,
     };
 
-    const palette = isDark
-      ? {
-          baseRgb: "148, 163, 184",
-          copperRgb: "251, 146, 60",
-          steelRgb: "56, 189, 248",
-          baseEdge: 0.2,
-          baseNode: 0.34,
-        }
-      : {
-          baseRgb: "51, 65, 85",
-          copperRgb: "194, 65, 12",
-          steelRgb: "2, 132, 199",
-          baseEdge: 0.18,
-          baseNode: 0.32,
-        };
-
-    const refreshZoneElements = () => {
-      elsDirty = false;
+    const collectClearZones = () => {
+      zonesDirty = false;
+      const next: ClearZone[] = [];
       const selector =
         "main .liquid-glass, header .liquid-glass, main [data-bg-clear]";
-      cachedZoneEls = Array.from(
-        document.querySelectorAll<HTMLElement>(selector)
-      );
-    };
+      const els = document.querySelectorAll<HTMLElement>(selector);
 
-    const collectClearZones = (now: number) => {
-      zonesDirty = false;
-      lastZoneCollect = now;
-      if (elsDirty) refreshZoneElements();
-
-      const next: ClearZone[] = [];
-      for (let i = 0; i < cachedZoneEls.length; i += 1) {
-        const el = cachedZoneEls[i];
-        if (!el.isConnected) continue;
+      els.forEach((el) => {
         const rect = el.getBoundingClientRect();
         if (
           rect.width <= 0 ||
@@ -127,7 +118,7 @@ export function AmbientBackground() {
           rect.bottom < -60 ||
           rect.top > height + 60
         ) {
-          continue;
+          return;
         }
 
         const clearAttr = el.dataset.bgClear;
@@ -144,15 +135,15 @@ export function AmbientBackground() {
           });
         } else {
           next.push({
-            x: rect.left - 4,
-            y: rect.top - 4,
-            w: rect.width + 8,
-            h: rect.height + 8,
+            x: rect.left - 2,
+            y: rect.top - 2,
+            w: rect.width + 4,
+            h: rect.height + 4,
             mode: "card",
             radius: rect.height < 64 ? rect.height * 0.5 : 24,
           });
         }
-      }
+      });
 
       clearZones = next;
     };
@@ -160,16 +151,15 @@ export function AmbientBackground() {
     const seed = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      // Cap DPR at 1.5 for crisp ambient 1px lines with ~44% less GPU fill work on HiDPI screens
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const count = Math.max(
-        38,
-        Math.min(82, Math.floor((width * height) / 16500))
+        46,
+        Math.min(125, Math.floor((width * height) / 11500))
       );
 
       nodes = Array.from({ length: count }, (_, i) => ({
@@ -180,10 +170,7 @@ export function AmbientBackground() {
         r: 1.4 + Math.random() * 1.3,
         copper: i % 2 === 0,
       }));
-      posX = new Float32Array(count);
-      posY = new Float32Array(count);
 
-      elsDirty = true;
       zonesDirty = true;
     };
 
@@ -207,7 +194,7 @@ export function AmbientBackground() {
           ctx.scale(1, ry / rx);
           const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
           grad.addColorStop(0, "rgba(0, 0, 0, 1)");
-          grad.addColorStop(0.68, "rgba(0, 0, 0, 0.96)");
+          grad.addColorStop(0.66, "rgba(0, 0, 0, 0.96)");
           grad.addColorStop(1, "rgba(0, 0, 0, 0)");
           ctx.fillStyle = grad;
           ctx.beginPath();
@@ -215,7 +202,8 @@ export function AmbientBackground() {
           ctx.fill();
           ctx.restore();
         } else {
-          // Fast hardware-accelerated rounded clear (avoids expensive per-frame shadowBlur)
+          ctx.shadowBlur = 22;
+          ctx.shadowColor = "rgba(0, 0, 0, 0.95)";
           ctx.fillStyle = "rgba(0, 0, 0, 1)";
           drawRoundedRectPath(ctx, z.x, z.y, z.w, z.h, z.radius);
           ctx.fill();
@@ -225,12 +213,13 @@ export function AmbientBackground() {
       ctx.restore();
     };
 
-    const draw = (now: number) => {
+    const draw = () => {
       rafId = 0;
       if (document.hidden) return;
+      const palette = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
 
-      if (zonesDirty && now - lastZoneCollect >= 32) {
-        collectClearZones(now);
+      if (zonesDirty) {
+        collectClearZones();
       }
 
       ctx.clearRect(0, 0, width, height);
@@ -247,17 +236,10 @@ export function AmbientBackground() {
       }
 
       const haloRadius = width < 640 ? 105 : 145;
-      const haloRadiusSq = haloRadius * haloRadius;
       const highlightRadius = width < 640 ? 165 : 230;
-      const highlightRadiusSq = highlightRadius * highlightRadius;
       const linkDist = width < 640 ? 128 : 162;
-      const linkDistSq = linkDist * linkDist;
-      const nodeCount = nodes.length;
-      const hasPointer = pointer.strength > 0.01;
-      const waveCount = waves.length;
 
-      for (let i = 0; i < nodeCount; i += 1) {
-        const n = nodes[i];
+      const positions = nodes.map((n) => {
         if (!reduced) {
           n.x += n.vx;
           n.y += n.vy;
@@ -268,77 +250,72 @@ export function AmbientBackground() {
         let rx = n.x;
         let ry = n.y;
 
-        if (!reduced && hasPointer) {
+        if (!reduced && pointer.strength > 0.01) {
           const dx = rx - pointer.x;
           const dy = ry - pointer.y;
-          const dSq = dx * dx + dy * dy;
-          if (dSq < haloRadiusSq && dSq > 0.25) {
-            const dist = Math.sqrt(dSq);
+          const dist = Math.hypot(dx, dy);
+          if (dist < haloRadius && dist > 0.5) {
             const push = (1 - dist / haloRadius) * 42 * pointer.strength;
             rx += (dx / dist) * push;
             ry += (dy / dist) * push;
           }
         }
 
-        posX[i] = rx;
-        posY[i] = ry;
-      }
+        return { x: rx, y: ry, n };
+      });
 
-      // Draw connected web edges using fast squared-distance rejection
+      // Draw connected web edges
       ctx.lineWidth = 1;
-      for (let i = 0; i < nodeCount; i += 1) {
-        const ax = posX[i];
-        const ay = posY[i];
-        const aCopper = nodes[i].copper;
+      for (let i = 0; i < positions.length; i += 1) {
+        const a = positions[i];
+        for (let j = i + 1; j < positions.length; j += 1) {
+          const b = positions[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist >= linkDist) continue;
 
-        for (let j = i + 1; j < nodeCount; j += 1) {
-          const dx = ax - posX[j];
-          const dy = ay - posY[j];
-          const dSq = dx * dx + dy * dy;
-          if (dSq >= linkDistSq) continue;
+          const mx = (a.x + b.x) * 0.5;
+          const my = (a.y + b.y) * 0.5;
 
-          const dist = Math.sqrt(dSq);
-          const mx = (ax + posX[j]) * 0.5;
-          const my = (ay + posY[j]) * 0.5;
-
-          let nearHalo = 0;
-          if (hasPointer) {
-            const pdx = mx - pointer.x;
-            const pdy = my - pointer.y;
-            const pdSq = pdx * pdx + pdy * pdy;
-            if (pdSq < highlightRadiusSq) {
-              nearHalo = (1 - Math.sqrt(pdSq) / highlightRadius) * pointer.strength;
-            }
-          }
+          const nearHalo =
+            pointer.strength > 0.01
+              ? Math.max(
+                  0,
+                  1 - Math.hypot(mx - pointer.x, my - pointer.y) / highlightRadius
+                ) * pointer.strength
+              : 0;
 
           let waveBoost = 0;
-          for (let w = 0; w < waveCount; w += 1) {
-            const wv = waves[w];
-            const wd = Math.abs(Math.hypot(mx - wv.x, my - wv.y) - wv.r);
+          for (let w = 0; w < waves.length; w += 1) {
+            const wd = Math.abs(
+              Math.hypot(mx - waves[w].x, my - waves[w].y) - waves[w].r
+            );
             if (wd < 44) {
-              waveBoost = Math.max(waveBoost, (1 - wd / 44) * wv.life * 0.7);
+              waveBoost = Math.max(
+                waveBoost,
+                (1 - wd / 44) * waves[w].life * 0.7
+              );
             }
           }
 
           const baseAlpha = (1 - dist / linkDist) * palette.baseEdge;
-          const boost = nearHalo * 0.48 > waveBoost ? nearHalo * 0.48 : waveBoost;
+          const boost = Math.max(nearHalo * 0.48, waveBoost);
           const rgb =
             boost > 0.1
-              ? aCopper
+              ? a.n.copper
                 ? palette.copperRgb
                 : palette.steelRgb
               : palette.baseRgb;
 
           ctx.strokeStyle = `rgba(${rgb}, ${Math.min(0.8, baseAlpha + boost).toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(posX[j], posY[j]);
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
           ctx.stroke();
         }
       }
 
       // Draw expanding soft copper ring for click waves
-      for (let w = 0; w < waveCount; w += 1) {
+      for (let w = 0; w < waves.length; w += 1) {
         const wv = waves[w];
         ctx.strokeStyle = `rgba(${palette.copperRgb}, ${(wv.life * 0.34).toFixed(3)})`;
         ctx.lineWidth = 1.25;
@@ -348,41 +325,37 @@ export function AmbientBackground() {
       }
 
       // Draw nodes
-      for (let i = 0; i < nodeCount; i += 1) {
-        const ax = posX[i];
-        const ay = posY[i];
-        const n = nodes[i];
-
-        let near = 0;
-        if (hasPointer) {
-          const pdx = ax - pointer.x;
-          const pdy = ay - pointer.y;
-          const pdSq = pdx * pdx + pdy * pdy;
-          if (pdSq < highlightRadiusSq) {
-            near = (1 - Math.sqrt(pdSq) / highlightRadius) * pointer.strength;
-          }
-        }
+      for (let i = 0; i < positions.length; i += 1) {
+        const a = positions[i];
+        const near =
+          pointer.strength > 0.01
+            ? Math.max(
+                0,
+                1 - Math.hypot(a.x - pointer.x, a.y - pointer.y) / highlightRadius
+              ) * pointer.strength
+            : 0;
 
         let waveGlow = 0;
-        for (let w = 0; w < waveCount; w += 1) {
-          const wv = waves[w];
-          const wd = Math.abs(Math.hypot(ax - wv.x, ay - wv.y) - wv.r);
+        for (let w = 0; w < waves.length; w += 1) {
+          const wd = Math.abs(
+            Math.hypot(a.x - waves[w].x, a.y - waves[w].y) - waves[w].r
+          );
           if (wd < 44) {
-            waveGlow = Math.max(waveGlow, (1 - wd / 44) * wv.life);
+            waveGlow = Math.max(waveGlow, (1 - wd / 44) * waves[w].life);
           }
         }
 
-        const energy = near > waveGlow ? near : waveGlow;
+        const energy = Math.max(near, waveGlow);
         const rgb =
           energy > 0.08
-            ? n.copper
+            ? a.n.copper
               ? palette.copperRgb
               : palette.steelRgb
             : palette.baseRgb;
 
         ctx.fillStyle = `rgba(${rgb}, ${Math.min(0.92, palette.baseNode + energy * 0.65).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(ax, ay, n.r + energy * 1.4, 0, Math.PI * 2);
+        ctx.arc(a.x, a.y, a.n.r + energy * 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -402,17 +375,7 @@ export function AmbientBackground() {
 
     const markDirty = () => {
       zonesDirty = true;
-      if (reduced) draw(performance.now());
-    };
-
-    const markDomChanged = () => {
-      if (moTimer !== null) return;
-      moTimer = window.setTimeout(() => {
-        moTimer = null;
-        elsDirty = true;
-        zonesDirty = true;
-        if (reduced) draw(performance.now());
-      }, 180);
+      if (reduced) draw();
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -434,7 +397,7 @@ export function AmbientBackground() {
 
     const onResize = () => {
       seed();
-      if (reduced) draw(performance.now());
+      if (reduced) draw();
     };
 
     const onVisibility = () => {
@@ -448,14 +411,23 @@ export function AmbientBackground() {
     };
 
     const mainEl = document.querySelector("main");
-    const mo = mainEl ? new MutationObserver(markDomChanged) : null;
+    const mo = mainEl
+      ? new MutationObserver(markDirty)
+      : null;
     if (mainEl && mo) {
       mo.observe(mainEl, { childList: true, subtree: true });
     }
 
+    redrawRef.current = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      draw();
+    };
     seed();
     if (reduced) {
-      draw(performance.now());
+      draw();
     } else {
       start();
     }
@@ -468,8 +440,8 @@ export function AmbientBackground() {
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
+      redrawRef.current = null;
       cancelAnimationFrame(rafId);
-      if (moTimer !== null) window.clearTimeout(moTimer);
       mo?.disconnect();
       window.removeEventListener("scroll", markDirty);
       window.removeEventListener("pointermove", onPointerMove);
@@ -478,7 +450,7 @@ export function AmbientBackground() {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [isDark, reduced]);
+  }, [reduced]);
 
   return (
     <div

@@ -72,12 +72,12 @@ export function Lightbox({
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
+      className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
       onClick={onClose}
       {...swipe}
     >
       <div
-        className="liquid-glass relative flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl p-3 sm:p-5"
+        className="liquid-glass modal-panel-enter relative flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl p-3 sm:p-5"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Bar */}
@@ -109,9 +109,7 @@ export function Lightbox({
             alt={active.alt}
             width={1920}
             height={1200}
-            sizes="(max-width: 1280px) 94vw, 1152px"
-            quality={88}
-            decoding="async"
+            unoptimized
             draggable={false}
             className="max-h-[82vh] w-auto max-w-full object-contain select-none"
           />

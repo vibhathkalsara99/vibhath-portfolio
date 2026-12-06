@@ -47,14 +47,15 @@ export function EducationSection() {
     let lastMoveTime = 0;
     let lastStage = -1;
     let lastNext = false;
-    let cachedTrackWidth = hTrackRef.current?.clientWidth ?? 0;
 
     const applyVisuals = (p: number) => {
+      const trackWidth = hTrackRef.current?.clientWidth ?? 0;
+
       if (hFillRef.current) {
         hFillRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
       }
       if (hHeadRef.current) {
-        hHeadRef.current.style.transform = `translate3d(${(p * cachedTrackWidth).toFixed(1)}px, -50%, 0)`;
+        hHeadRef.current.style.transform = `translate3d(${(p * trackWidth).toFixed(1)}px, -50%, 0)`;
         hHeadRef.current.style.opacity = Math.min(1, p * 20 + 0.35).toFixed(3);
       }
 
@@ -136,14 +137,8 @@ export function EducationSection() {
     );
     io.observe(runway);
 
-    const onResizeMeasure = () => {
-      cachedTrackWidth = hTrackRef.current?.clientWidth ?? 0;
-      wake();
-    };
-
-    const ro = new ResizeObserver(onResizeMeasure);
+    const ro = new ResizeObserver(wake);
     ro.observe(runway);
-    if (hTrackRef.current) ro.observe(hTrackRef.current);
 
     const onScroll = () => {
       if (visible || !initialized) wake();
@@ -152,7 +147,7 @@ export function EducationSection() {
     wake();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("touchmove", onScroll, { passive: true });
-    window.addEventListener("resize", onResizeMeasure, { passive: true });
+    window.addEventListener("resize", wake, { passive: true });
 
     return () => {
       cancelAnimationFrame(rafId);
@@ -160,7 +155,7 @@ export function EducationSection() {
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("touchmove", onScroll);
-      window.removeEventListener("resize", onResizeMeasure);
+      window.removeEventListener("resize", wake);
     };
   }, [reduced]);
 
