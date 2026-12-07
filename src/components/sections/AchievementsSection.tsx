@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Lightbox } from "@/components/ui/Lightbox";
 import { LiquidCard } from "@/components/ui/LiquidCard";
+import { MobileDeckPagination } from "@/components/ui/MobileDeckPagination";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -91,12 +92,15 @@ export function AchievementsSection() {
   const [lightboxData, setLightboxData] = React.useState<{
     photos: PhotoItem[];
     label: string;
+    deckIndex?: number;
   } | null>(null);
+  const [lightboxDirection, setLightboxDirection] = React.useState<1 | -1>(1);
   const [hasRealPhoto, setHasRealPhoto] = React.useState<
     Record<string, boolean>
   >({});
   const [canLeft, setCanLeft] = React.useState(false);
   const [canRight, setCanRight] = React.useState(true);
+  const [activeIndex, setActiveIndex] = React.useState(0);
 
   const railRef = React.useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -156,6 +160,25 @@ export function AchievementsSection() {
     if (!el) return;
     setCanLeft(el.scrollLeft > 8);
     setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+
+    const cards = el.querySelectorAll<HTMLElement>("[data-deck-card='true']");
+    if (cards.length > 0) {
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      let closest = 0;
+      if (maxScroll > 0 && el.scrollLeft >= maxScroll - 4) {
+        closest = cards.length - 1;
+      } else {
+        let minDist = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < cards.length; i += 1) {
+          const dist = Math.abs(cards[i].offsetLeft - el.scrollLeft);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = i;
+          }
+        }
+      }
+      setActiveIndex((prev) => (prev === closest ? prev : closest));
+    }
   }, []);
 
   React.useEffect(() => {
@@ -177,6 +200,23 @@ export function AchievementsSection() {
     const step = Math.max(320, Math.round(el.clientWidth * 0.72));
     el.scrollBy({
       left: dir * step,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  };
+
+  const scrollToIndex = (targetIdx: number) => {
+    const el = railRef.current;
+    const total = deckItems.length;
+    if (!el || total === 0) return;
+    const wrapped = ((targetIdx % total) + total) % total;
+    setActiveIndex(wrapped);
+    const cards = el.querySelectorAll<HTMLElement>("[data-deck-card='true']");
+    const card = cards[wrapped];
+    if (!card) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const targetLeft = Math.min(maxScroll, card.offsetLeft);
+    el.scrollTo({
+      left: targetLeft,
       behavior: reduced ? "auto" : "smooth",
     });
   };
@@ -231,7 +271,7 @@ export function AchievementsSection() {
         <div
           role="tablist"
           aria-label="Filter achievements by tier"
-          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
         >
           {TIER_FILTERS.filter((tier) => tier === "All" || counts[tier] > 0).map(
             (tier) => {
@@ -242,7 +282,10 @@ export function AchievementsSection() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveFilter(tier)}
+                  onClick={() => {
+                    setActiveFilter(tier);
+                    setActiveIndex(0);
+                  }}
                   className={cn(
                     "relative shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium whitespace-nowrap transition-colors sm:text-[13px]",
                     active
@@ -304,59 +347,72 @@ export function AchievementsSection() {
 
       {/* ==================== HORIZONTAL ACHIEVEMENTS CARD DECK ==================== */}
       {deckItems.length > 0 ? (
-        <div
-          ref={railRef}
-          onScroll={updateScrollEdges}
-          className="no-scrollbar -mt-2 snap-x snap-mandatory overflow-x-auto pt-2 pb-3"
-        >
-          <AnimatePresence
-            mode="wait"
-            initial={false}
-            onExitComplete={() => {
-              railRef.current?.scrollTo({ left: 0, behavior: "auto" });
-              requestAnimationFrame(updateScrollEdges);
-            }}
+        <div>
+          <div
+            ref={railRef}
+            onScroll={updateScrollEdges}
+            className="no-scrollbar -mt-2 snap-x snap-mandatory overflow-x-auto pt-2 pb-3"
           >
-            <motion.div
-              key={activeFilter}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
-              onAnimationComplete={updateScrollEdges}
-              className="flex w-max items-stretch gap-5"
+            <AnimatePresence
+              mode="wait"
+              initial={false}
+              onExitComplete={() => {
+                railRef.current?.scrollTo({ left: 0, behavior: "auto" });
+                requestAnimationFrame(updateScrollEdges);
+              }}
             >
-              {deckItems.map((item, idx) => {
-                const firstSrc = item.photos[0]?.src;
-                return (
-                  <motion.div
-                    key={item.id}
-                    initial={
-                      reduced ? false : { opacity: 0, y: 8, scale: 0.99 }
-                    }
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{
-                      duration: 0.2,
-                      delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="flex w-[calc(100vw-2.75rem)] max-w-[340px] shrink-0 snap-start sm:w-[410px] sm:max-w-none lg:w-[440px]"
-                  >
-                    <PodiumDeckCard
-                      item={item}
-                      index={idx}
-                      canOpenPhotos={Boolean(
-                        firstSrc && hasRealPhoto[firstSrc] !== false
-                      )}
-                      onOpenPhotos={(photos, label) =>
-                        setLightboxData({ photos, label })
+              <motion.div
+                key={activeFilter}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
+                onAnimationComplete={updateScrollEdges}
+                className="flex w-max items-stretch gap-5"
+              >
+                {deckItems.map((item, idx) => {
+                  const firstSrc = item.photos[0]?.src;
+                  return (
+                    <motion.div
+                      key={item.id}
+                      data-deck-card="true"
+                      initial={
+                        reduced ? false : { opacity: 0, y: 8, scale: 0.99 }
                       }
-                    />
-                  </motion.div>
-                );
-              })}
-            </motion.div>
-          </AnimatePresence>
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{
+                        duration: 0.2,
+                        delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="flex w-[calc(100vw-2rem)] shrink-0 snap-center sm:w-[410px] sm:snap-start lg:w-[440px]"
+                    >
+                      <PodiumDeckCard
+                        item={item}
+                        index={idx}
+                        canOpenPhotos={Boolean(
+                          firstSrc && hasRealPhoto[firstSrc] !== false
+                        )}
+                        onOpenPhotos={(photos, label) =>
+                          setLightboxData({ photos, label, deckIndex: idx })
+                        }
+                      />
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <MobileDeckPagination
+            activeIndex={activeIndex}
+            total={deckItems.length}
+            label="competition"
+            onPrev={() => scrollToIndex(activeIndex - 1)}
+            onNext={() => scrollToIndex(activeIndex + 1)}
+            onSelect={scrollToIndex}
+            className="mt-3"
+          />
         </div>
       ) : null}
 
@@ -366,6 +422,49 @@ export function AchievementsSection() {
           photos={lightboxData.photos}
           label={lightboxData.label}
           onClose={() => setLightboxData(null)}
+          mobileDirection={lightboxDirection}
+          mobileResetKey={
+            lightboxData.deckIndex !== undefined
+              ? deckItems[lightboxData.deckIndex]?.id
+              : lightboxData.label
+          }
+          mobileCounterText={
+            lightboxData.deckIndex !== undefined && deckItems.length > 1
+              ? `${String(lightboxData.deckIndex + 1).padStart(2, "0")} / ${String(deckItems.length).padStart(2, "0")}`
+              : undefined
+          }
+          onMobilePrev={
+            lightboxData.deckIndex !== undefined && deckItems.length > 1
+              ? () => {
+                  const total = deckItems.length;
+                  const nextIdx = (lightboxData.deckIndex! - 1 + total) % total;
+                  const nextItem = deckItems[nextIdx];
+                  if (!nextItem) return;
+                  setLightboxDirection(-1);
+                  setLightboxData({
+                    photos: nextItem.photos,
+                    label: nextItem.event,
+                    deckIndex: nextIdx,
+                  });
+                }
+              : undefined
+          }
+          onMobileNext={
+            lightboxData.deckIndex !== undefined && deckItems.length > 1
+              ? () => {
+                  const total = deckItems.length;
+                  const nextIdx = (lightboxData.deckIndex! + 1) % total;
+                  const nextItem = deckItems[nextIdx];
+                  if (!nextItem) return;
+                  setLightboxDirection(1);
+                  setLightboxData({
+                    photos: nextItem.photos,
+                    label: nextItem.event,
+                    deckIndex: nextIdx,
+                  });
+                }
+              : undefined
+          }
         />
       ) : null}
     </div>
@@ -482,8 +581,8 @@ function ChampionSpotlightCard({
         </div>
 
         {/* Right Info Area: Championship Details */}
-        <div className="min-w-0 space-y-3 lg:col-span-6">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 space-y-3 text-center lg:col-span-6 lg:text-left">
+          <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
             <span
               className="champion-badge-shimmer inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-sans text-xs font-semibold uppercase tracking-[0.14em]"
               style={{
@@ -677,8 +776,8 @@ function PodiumDeckCard({
         </div>
 
         {/* Event Title & Organiser */}
-        <div className="space-y-1.5 px-0.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-1.5 px-0.5 text-center sm:text-left">
+          <div className="flex items-center justify-center gap-2 sm:justify-between">
             <p className="truncate font-sans text-xs font-semibold uppercase tracking-[0.08em] text-accent-secondary">
               {item.category}
             </p>

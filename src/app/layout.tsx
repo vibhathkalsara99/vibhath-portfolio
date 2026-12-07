@@ -40,8 +40,8 @@ const SITE_URL =
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${siteConfig.name} — ${siteConfig.role}`,
-    template: `%s | ${siteConfig.name}`,
+    default: siteConfig.brand,
+    template: `%s | ${siteConfig.brand}`,
   },
   description: siteConfig.description,
   keywords: [
@@ -64,12 +64,12 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: SITE_URL,
     siteName: siteConfig.brand,
-    title: `${siteConfig.name} — ${siteConfig.role}`,
+    title: siteConfig.brand,
     description: siteConfig.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name} — ${siteConfig.role}`,
+    title: siteConfig.brand,
     description: siteConfig.description,
   },
   robots: {

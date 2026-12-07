@@ -238,7 +238,7 @@ export function PortraitBinaryField() {
     <div
       ref={wrapRef}
       aria-hidden="true"
-      className="pointer-events-none absolute -inset-x-5 -top-6 bottom-0 -z-10 flex items-center justify-center sm:-inset-x-16 sm:-top-14 lg:-inset-x-24 lg:-top-20"
+      className="pointer-events-none absolute inset-x-0 -top-4 bottom-0 -z-10 flex items-center justify-center [mask-image:radial-gradient(ellipse_78%_76%_at_50%_50%,#000_44%,transparent_100%)] sm:-inset-x-16 sm:-top-14 sm:[mask-image:none] lg:-inset-x-24 lg:-top-20"
     >
       {/* Subtle Dual-Tone Copper & Steel Glow Behind Silhouette */}
       <div

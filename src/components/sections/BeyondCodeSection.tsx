@@ -11,6 +11,7 @@ import {
   Play,
   X,
 } from "lucide-react";
+import { MobileFullPageSheet } from "@/components/ui/MobileFullPageSheet";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -37,6 +38,7 @@ const CARD_GAP = 16; // matches gap-4
 const DRIFT_PX_PER_SEC = 34; // calm, readable slow marquee pace (identical for both rows)
 const ROW_STAGGER_PX = 190; // subtle brickwork stagger for row 2 on initial load
 const emptySubscribe = () => () => { };
+const pad = (n: number) => String(n).padStart(2, "0");
 
 interface IndexedGalleryItem {
   item: GalleryItem;
@@ -56,14 +58,12 @@ export function BeyondCodeSection() {
   const [manualPaused, setManualPaused] = React.useState(false);
 
   const sectionRef = React.useRef<HTMLDivElement>(null);
-  const trackRefs = React.useRef<[HTMLDivElement | null, HTMLDivElement | null]>([
-    null,
-    null,
-  ]);
-  const firstSetRefs = React.useRef<[HTMLDivElement | null, HTMLDivElement | null]>([
-    null,
-    null,
-  ]);
+  const trackRefs = React.useRef<
+    [HTMLDivElement | null, HTMLDivElement | null]
+  >([null, null]);
+  const firstSetRefs = React.useRef<
+    [HTMLDivElement | null, HTMLDivElement | null]
+  >([null, null]);
 
   // Row 0 moves LEFT (+offset), Row 1 moves RIGHT (-offset) at the exact same pace
   const offsetsRef = React.useRef<[number, number]>([0, ROW_STAGGER_PX]);
@@ -240,16 +240,21 @@ export function BeyondCodeSection() {
     };
   }, [reduced]);
 
-  const handlePointerDown =
-    (rowIdx: 0 | 1) => (event: React.PointerEvent<HTMLDivElement>) => {
-      if (reduced || event.button !== 0) return;
-      dragRowRef.current = rowIdx;
-      didDragRef.current = false;
-      dragStartXRef.current = event.clientX;
-      dragStartOffsetRef.current = offsetsRef.current[rowIdx];
-    };
+  const handleRowPointerDown = (
+    rowIdx: 0 | 1,
+    event: React.PointerEvent<HTMLDivElement>
+  ) => {
+    if (reduced || event.button !== 0) return;
+    if (typeof window !== "undefined" && window.innerWidth < 640) return;
+    dragRowRef.current = rowIdx;
+    didDragRef.current = false;
+    dragStartXRef.current = event.clientX;
+    dragStartOffsetRef.current = offsetsRef.current[rowIdx];
+  };
 
   const handleCardClick = (itemIndex: number) => {
+    // On mobile (< sm), moving gallery images are non-clickable; users open via "View Full Gallery"
+    if (typeof window !== "undefined" && window.innerWidth < 640) return;
     if (didDragRef.current) {
       didDragRef.current = false;
       return;
@@ -269,7 +274,7 @@ export function BeyondCodeSection() {
           title="Moments outside the IDE."
           description="Volunteering, tech exhibitions, industry visits, leadership, and campus life beyond the terminal."
         />
-        <p className="mt-3 text-center font-sans text-xs font-medium text-muted/85">
+        <p className="mt-3 hidden text-center font-sans text-xs font-medium text-muted/85 sm:block">
           <span>Hover to pause</span>
           <span className="mx-2 text-accent" aria-hidden="true">
             ·
@@ -278,14 +283,14 @@ export function BeyondCodeSection() {
         </p>
       </MotionReveal>
 
-      {/* View-Only Category Summary Pills + Play/Pause Control */}
+      {/* View-Only Category Summary Pills + Play/Pause Control (Desktop sm+ only) */}
       <div
         data-bg-clear="soft"
-        className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
+        className="hidden sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3"
       >
         <div
           aria-label="Gallery categories"
-          className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="flex max-w-full flex-wrap items-center justify-center gap-2 sm:justify-start"
         >
           {GALLERY_FILTERS.filter(
             (cat) => cat === "All" || counts[cat] > 0
@@ -364,7 +369,7 @@ export function BeyondCodeSection() {
           return (
             <div
               key={`gallery-row-${rowIdx}`}
-              onPointerDown={handlePointerDown(rowIdx)}
+              onPointerDown={(event) => handleRowPointerDown(rowIdx, event)}
               className={cn(
                 "relative -mx-1 touch-pan-y py-2 select-none sm:py-2.5",
                 reduced
@@ -429,6 +434,21 @@ export function BeyondCodeSection() {
         })}
       </div>
 
+      {/* Mobile-Only View Full Gallery Button Below the 2 Moving Rows (< sm) */}
+      {filtered.length > 0 ? (
+        <div className="flex justify-center pt-1 sm:hidden">
+          <button
+            type="button"
+            onClick={() => setPopupIndex(0)}
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-3 font-sans text-sm font-semibold text-white shadow-lg transition active:scale-[0.98]"
+            style={{ background: "var(--cs-btn-primary)" }}
+          >
+            <span>View Full Gallery</span>
+            <Maximize2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
       {/* Full-Screen Photo Popup Modal */}
       {popupIndex !== null && filtered[popupIndex] ? (
         <GalleryPopupModal
@@ -461,7 +481,7 @@ function GalleryMarqueeCard({
       onClick={onOpen}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`View photo: ${item.title}`}
-      className="gallery-hover-border group relative block aspect-[4/3] w-[264px] shrink-0 cursor-pointer overflow-hidden rounded-xl border p-0 text-left select-none transition-transform duration-300 ease-out hover:-translate-y-1 sm:w-[372px]"
+      className="gallery-hover-border group pointer-events-none relative block aspect-[4/3] w-[264px] shrink-0 overflow-hidden rounded-xl border p-0 text-left select-none transition-transform duration-300 ease-out sm:pointer-events-auto sm:w-[372px] sm:cursor-pointer sm:hover:-translate-y-1"
       style={{
         borderColor: "var(--cs-glass-border)",
         backgroundColor: "var(--cs-control-bg)",
@@ -636,11 +656,13 @@ function GalleryPopupModal({
   const [index, setIndex] = React.useState(
     Math.max(0, Math.min(initialIndex, Math.max(0, items.length - 1)))
   );
+  const [direction, setDirection] = React.useState<1 | -1>(1);
 
   const count = items.length;
   const step = React.useCallback(
     (delta: -1 | 1) => {
       if (count <= 1) return;
+      setDirection(delta);
       setIndex((prev) => (prev + delta + count) % count);
     },
     [count]
@@ -662,6 +684,18 @@ function GalleryPopupModal({
     };
   }, [onClose, step]);
 
+  // Preload adjacent gallery photos so Next/Prev glides smoothly with zero flash
+  React.useEffect(() => {
+    if (count <= 1) return;
+    const prevSrc = items[(index - 1 + count) % count]?.src;
+    const nextSrc = items[(index + 1) % count]?.src;
+    [prevSrc, nextSrc].forEach((src) => {
+      if (!src) return;
+      const img = new window.Image();
+      img.src = src;
+    });
+  }, [index, count, items]);
+
   const swipe = useSwipe({
     onSwipeLeft: () => step(1),
     onSwipeRight: () => step(-1),
@@ -672,15 +706,102 @@ function GalleryPopupModal({
   const active = items[index];
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${active.title} photo viewer`}
-      className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-md sm:p-6"
-      onClick={onClose}
-      onContextMenu={(e) => e.preventDefault()}
-      {...swipe}
-    >
+    <>
+      {/* ==================== MOBILE SEPARATE SCROLLABLE GALLERY PAGE (< sm) ==================== */}
+      <MobileFullPageSheet
+        ariaLabel={`${active.title} photo viewer`}
+        onClose={onClose}
+        closeLabel="Close photo gallery"
+        resetKey={index}
+        direction={direction}
+        swipeHandlers={swipe}
+        onPrev={count > 1 ? () => step(-1) : undefined}
+        onNext={count > 1 ? () => step(1) : undefined}
+        prevLabel="Previous photo"
+        nextLabel="Next photo"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <div className="my-auto flex w-full flex-col items-center justify-center gap-5 py-2 text-center">
+          {/* Top Metadata Header (Centered & Scaled Up) */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-center">
+              <span
+                className="rounded-full px-3.5 py-1 font-sans text-[13px] font-semibold"
+                style={{
+                  backgroundColor: "var(--cs-pill-bg)",
+                  color: "var(--cs-pill-text)",
+                }}
+              >
+                {active.category}
+              </span>
+            </div>
+
+            <h3 className="font-heading text-[26px] leading-tight font-semibold text-foreground">
+              {active.title}
+            </h3>
+
+            <p className="font-sans text-[15px] font-medium text-accent-secondary">
+              {active.org}
+            </p>
+          </div>
+
+          {/* Larger Full-Width Photo Stage */}
+          <div
+            className="relative -mx-2 aspect-[4/3] w-[calc(100%+1rem)] overflow-hidden border bg-black/35 select-none"
+            style={{ borderColor: "var(--cs-divider)" }}
+          >
+            <SmartCropImage
+              key={`mobile-gallery-${active.id}`}
+              src={active.src}
+              alt={active.alt ?? active.title}
+              width={1600}
+              height={1200}
+              focus={active.focus}
+              className="h-full w-full object-cover select-none"
+              fallback={<GalleryPhotoFallback item={active} index={index} />}
+            />
+          </div>
+
+          {/* Year & Current Page Number Pills Below the Image */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <span
+              className="rounded-full border px-3.5 py-1 font-sans text-[13px] font-semibold text-foreground tabular-nums"
+              style={{
+                borderColor: "var(--cs-divider)",
+                backgroundColor: "var(--cs-control-bg)",
+              }}
+            >
+              {active.year}
+            </span>
+            <span
+              className="rounded-full border px-3.5 py-1 font-sans text-[13px] font-semibold tabular-nums"
+              style={{
+                borderColor: "var(--cs-pill-border)",
+                backgroundColor: "var(--cs-pill-bg)",
+                color: "var(--cs-pill-text)",
+              }}
+            >
+              {pad(index + 1)} / {pad(count)}
+            </span>
+          </div>
+
+          {/* Full Caption */}
+          <p className="font-sans text-[15px] leading-relaxed text-muted">
+            {active.caption}
+          </p>
+        </div>
+      </MobileFullPageSheet>
+
+      {/* ==================== DESKTOP PHOTO POPUP MODAL (sm+ untouched) ==================== */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${active.title} photo viewer`}
+        className="modal-backdrop-enter fixed inset-0 z-50 hidden items-center justify-center bg-black/82 p-4 backdrop-blur-md sm:flex sm:p-6"
+        onClick={onClose}
+        onContextMenu={(e) => e.preventDefault()}
+        {...swipe}
+      >
       <div
         className="liquid-glass modal-panel-enter relative flex max-h-[90svh] w-full max-w-4xl flex-col overflow-y-auto rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
@@ -781,7 +902,8 @@ function GalleryPopupModal({
           </span>
         </div>
       </div>
-    </div>,
+      </div>
+    </>,
     document.body
   );
 }

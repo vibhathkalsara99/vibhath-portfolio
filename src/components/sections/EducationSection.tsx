@@ -385,19 +385,300 @@ export function EducationSection() {
         </div>
       </div>
 
-      {/* ==================== MOBILE / TABLET COMPACT VERTICAL ROADMAP (< lg) ==================== */}
-      <div className="space-y-8 lg:hidden">
-        <MotionReveal>
-          <SectionHeading
-            align="center"
-            index="02"
-            eyebrow="Education & Roadmap"
-            title="Academic foundation & milestones."
-            description="A chronological look at my engineering journey from school foundations to University of Moratuwa."
-          />
-        </MotionReveal>
+      {/* ==================== MOBILE / TABLET CENTER-TO-CENTER SCROLL ROADMAP (< lg) ==================== */}
+      <MobileEducationRoadmap stops={stops} reduced={reduced} />
+    </div>
+  );
+}
 
-        <div className="flex justify-center">
+interface MobileEducationRoadmapProps {
+  stops: EducationStop[];
+  reduced: boolean;
+}
+
+/**
+ * Mobile-only (< lg) vertical roadmap that keeps MilestoneCards clean while
+ * connecting Origin -> Milestones -> Next Target point-to-point along their
+ * exact horizontal center with scroll-driven animated connector lines.
+ */
+function MobileEducationRoadmap({
+  stops,
+  reduced,
+}: MobileEducationRoadmapProps) {
+  const segmentCount = stops.length + 1; // Origin->M0, M0->M1, M1->M2, M2->NextTarget
+  const wrapperRef = React.useRef<HTMLDivElement>(null);
+  const segRefs = React.useRef<(HTMLDivElement | null)[]>([]);
+  const fillRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
+  const headRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
+  const topDotRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
+  const bottomDotRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
+  const [litSegments, setLitSegments] = React.useState<boolean[]>(() =>
+    Array.from({ length: segmentCount }, () => false)
+  );
+
+  React.useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+
+    let rafId = 0;
+    let visible = false;
+    let initialized = false;
+    let lastTime = 0;
+    let lastScrollY = Number.NaN;
+    let lastMoveTime = 0;
+    const current: number[] = Array.from({ length: segmentCount }, () =>
+      reduced ? 1 : 0
+    );
+    const prevLit = Array.from({ length: segmentCount }, () => reduced);
+
+    const applySegment = (i: number, p: number) => {
+      const seg = segRefs.current[i];
+      const fill = fillRefs.current[i];
+      const head = headRefs.current[i];
+      const topDot = topDotRefs.current[i];
+      const bottomDot = bottomDotRefs.current[i];
+      const h = seg?.clientHeight ?? 48;
+
+      if (fill) {
+        fill.style.transform = `scaleY(${p.toFixed(4)})`;
+      }
+      if (head) {
+        head.style.transform = `translate3d(-50%, ${(p * h).toFixed(1)}px, 0)`;
+        head.style.opacity =
+          p > 0.03 && p < 0.98 ? "1" : p >= 0.98 ? "0" : "0";
+      }
+      if (topDot) {
+        const activeTop = p > 0.04;
+        topDot.style.backgroundColor = activeTop
+          ? i === 0
+            ? "var(--cs-accent-secondary)"
+            : "var(--cs-accent)"
+          : "var(--cs-bg)";
+        topDot.style.borderColor = activeTop
+          ? i === 0
+            ? "var(--cs-accent-secondary)"
+            : "var(--cs-accent)"
+          : "var(--cs-divider)";
+        topDot.style.boxShadow = activeTop
+          ? i === 0
+            ? "0 0 10px rgba(56, 189, 248, 0.7)"
+            : "0 0 10px rgba(251, 146, 60, 0.75)"
+          : "none";
+      }
+      if (bottomDot) {
+        const activeBottom = p >= 0.95;
+        bottomDot.style.backgroundColor = activeBottom
+          ? "var(--cs-accent)"
+          : "var(--cs-bg)";
+        bottomDot.style.borderColor = activeBottom
+          ? "var(--cs-accent)"
+          : "var(--cs-divider)";
+        bottomDot.style.boxShadow = activeBottom
+          ? "0 0 12px rgba(251, 146, 60, 0.8)"
+          : "none";
+      }
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+
+      // Only animate on mobile/tablet (< lg)
+      if (window.innerWidth >= 1024) return;
+
+      const vh = window.innerHeight || 800;
+      const startY = vh * 0.84;
+      const endY = vh * 0.48;
+      const span = Math.max(1, startY - endY);
+
+      const moved =
+        Number.isNaN(lastScrollY) || Math.abs(window.scrollY - lastScrollY) > 0.5;
+      if (moved) {
+        lastScrollY = window.scrollY;
+        lastMoveTime = now;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
+      const alpha = 1 - Math.exp(-dt * 16);
+      let anySettling = false;
+      let litChanged = false;
+
+      for (let i = 0; i < segmentCount; i += 1) {
+        const seg = segRefs.current[i];
+        let target = reduced ? 1 : 0;
+        if (!reduced && seg) {
+          const rect = seg.getBoundingClientRect();
+          const midY = rect.top + rect.height * 0.5;
+          target = Math.max(0, Math.min(1, (startY - midY) / span));
+        }
+
+        if (!initialized || reduced) {
+          current[i] = target;
+        } else {
+          current[i] += (target - current[i]) * alpha;
+          if (Math.abs(target - current[i]) < 0.001) {
+            current[i] = target;
+          } else {
+            anySettling = true;
+          }
+        }
+
+        applySegment(i, current[i]);
+
+        const isLit = current[i] >= 0.92;
+        if (isLit !== prevLit[i]) {
+          prevLit[i] = isLit;
+          litChanged = true;
+        }
+      }
+
+      initialized = true;
+      lastTime = now;
+
+      if (litChanged) {
+        setLitSegments([...prevLit]);
+      }
+
+      const scrolling = !reduced && visible && now - lastMoveTime < 140;
+      if (anySettling || scrolling) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const wake = () => {
+      if (window.innerWidth >= 1024) return;
+      lastMoveTime = performance.now();
+      if (!rafId) {
+        lastTime = lastMoveTime;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0]?.isIntersecting ?? false;
+        if (visible) wake();
+      },
+      { rootMargin: "220px 0px" }
+    );
+    io.observe(wrapper);
+
+    const ro = new ResizeObserver(wake);
+    ro.observe(wrapper);
+
+    const onScroll = () => {
+      if (visible || !initialized) wake();
+    };
+
+    wake();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchmove", onScroll, { passive: true });
+    window.addEventListener("resize", wake, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchmove", onScroll);
+      window.removeEventListener("resize", wake);
+    };
+  }, [reduced, segmentCount]);
+
+  const renderConnector = (segIdx: number) => (
+    <div
+      ref={(el) => {
+        segRefs.current[segIdx] = el;
+      }}
+      aria-hidden="true"
+      className="relative mx-auto h-12 w-6"
+    >
+      {/* Base Track from Exact Bottom-Center of Upper Element to Top-Center of Lower Element */}
+      <span
+        className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-[2.5px] -translate-x-1/2 rounded-full"
+        style={{ backgroundColor: "var(--cs-divider)" }}
+      />
+
+      {/* Scroll-Driven Animated Copper-Sky Gradient Fill */}
+      <span
+        ref={(el) => {
+          fillRefs.current[segIdx] = el;
+        }}
+        className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-[2.5px] -translate-x-1/2 origin-top rounded-full will-change-transform"
+        style={{
+          background:
+            segIdx === 0
+              ? "linear-gradient(180deg, var(--cs-accent-secondary) 0%, var(--cs-accent) 100%)"
+              : "linear-gradient(180deg, var(--cs-accent) 0%, var(--cs-accent-secondary) 52%, var(--cs-accent) 100%)",
+          transform: reduced ? "scaleY(1)" : "scaleY(0)",
+          boxShadow: "0 0 12px rgba(251, 146, 60, 0.48)",
+        }}
+      />
+
+      {/* Travelling Glow Head Dot While Filling */}
+      <span
+        ref={(el) => {
+          headRefs.current[segIdx] = el;
+        }}
+        className="pointer-events-none absolute top-0 left-1/2 z-20 -mt-[5px] h-2.5 w-2.5 rounded-full border border-white will-change-transform"
+        style={{
+          backgroundColor: "var(--cs-accent)",
+          boxShadow: "0 0 14px rgba(251, 146, 60, 0.9)",
+          transform: "translate3d(-50%, 0px, 0)",
+          opacity: 0,
+        }}
+      />
+
+      {/* Top Center Point Anchor (touches exact bottom-center of previous card/pill) */}
+      <span
+        ref={(el) => {
+          topDotRefs.current[segIdx] = el;
+        }}
+        className="pointer-events-none absolute -top-[4px] left-1/2 z-10 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 transition-colors duration-200"
+        style={{
+          backgroundColor: reduced
+            ? segIdx === 0
+              ? "var(--cs-accent-secondary)"
+              : "var(--cs-accent)"
+            : "var(--cs-bg)",
+          borderColor: reduced
+            ? segIdx === 0
+              ? "var(--cs-accent-secondary)"
+              : "var(--cs-accent)"
+            : "var(--cs-divider)",
+        }}
+      />
+
+      {/* Bottom Center Point Anchor (touches exact top-center of next card/pill) */}
+      <span
+        ref={(el) => {
+          bottomDotRefs.current[segIdx] = el;
+        }}
+        className="pointer-events-none absolute -bottom-[4px] left-1/2 z-10 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 transition-colors duration-200"
+        style={{
+          backgroundColor: reduced ? "var(--cs-accent)" : "var(--cs-bg)",
+          borderColor: reduced ? "var(--cs-accent)" : "var(--cs-divider)",
+        }}
+      />
+    </div>
+  );
+
+  const reachedNextMobile = reduced || Boolean(litSegments[stops.length]);
+
+  return (
+    <div ref={wrapperRef} className="space-y-8 lg:hidden">
+      <MotionReveal>
+        <SectionHeading
+          align="center"
+          index="02"
+          eyebrow="Education & Roadmap"
+          title="Academic foundation & milestones."
+          description="A chronological look at my engineering journey from school foundations to University of Moratuwa."
+        />
+      </MotionReveal>
+
+      <div className="flex flex-col items-center">
+        {/* Origin Pill (Centered) */}
+        <div className="relative z-10 flex justify-center">
           <div className="liquid-glass inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl px-4 py-2 text-center font-sans text-xs text-muted sm:rounded-full sm:py-1.5">
             <span className="h-2 w-2 shrink-0 rounded-full bg-accent-secondary" />
             <span className="font-semibold text-foreground">
@@ -408,30 +689,34 @@ export function EducationSection() {
           </div>
         </div>
 
-        <ol className="relative space-y-5 pl-6">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-2 bottom-2 left-2 w-[2px] rounded-full"
-            style={{
-              background:
-                "linear-gradient(180deg, var(--cs-accent-secondary) 0%, var(--cs-accent) 100%)",
-            }}
-          />
+        {/* Center-to-Center Connected Milestones */}
+        <ol className="flex w-full flex-col items-center">
           {stops.map((stop, idx) => (
-            <li key={stop.id} className="relative">
-              <span
-                aria-hidden="true"
-                className="absolute top-5 -left-[21px] h-3 w-3 rounded-full border-2 border-accent bg-background"
-              />
-              <MotionReveal delay={idx * 0.06}>
+            <li key={stop.id} className="w-full">
+              {renderConnector(idx)}
+              <div className="relative z-10 translate-y-1">
                 <MilestoneCard stop={stop} state="active" />
-              </MotionReveal>
+              </div>
             </li>
           ))}
         </ol>
 
-        <div className="flex justify-center">
-          <div className="liquid-glass inline-flex max-w-full flex-wrap items-center justify-center gap-2.5 rounded-2xl px-4 py-2.5 text-center sm:rounded-full sm:px-5 sm:pl-3.5">
+        {/* Final Connector into Next Target Pill */}
+        {renderConnector(stops.length)}
+
+        {/* Next Target Pill (Centered) */}
+        <div className="relative z-10 flex justify-center">
+          <div
+            className="liquid-glass inline-flex max-w-full flex-wrap items-center justify-center gap-2.5 rounded-2xl px-4 py-2.5 text-center transition-all duration-300 sm:rounded-full sm:px-5 sm:pl-3.5"
+            style={
+              reachedNextMobile
+                ? {
+                    borderColor: "var(--cs-pill-border)",
+                    boxShadow: "0 0 24px rgba(251, 146, 60, 0.34)",
+                  }
+                : undefined
+            }
+          >
             <span
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
               style={{ background: "var(--cs-btn-primary)" }}

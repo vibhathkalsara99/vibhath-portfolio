@@ -19,12 +19,12 @@ export function StatsStrip() {
           const isRatioSuffix = Boolean(stat.suffix?.startsWith("/"));
           return (
             <MotionReveal key={stat.id} delay={idx * 0.06} className="h-full">
-              <LiquidCard className="flex h-full flex-col p-4 sm:p-6 lg:p-7">
+              <LiquidCard className="flex h-full flex-col items-center p-4 text-center sm:items-start sm:p-6 sm:text-left lg:p-7">
                 <dt className="font-sans text-[11px] font-medium leading-tight uppercase tracking-[0.08em] text-muted sm:text-xs sm:tracking-[0.1em]">
                   {stat.label}
                 </dt>
 
-                <dd className="mt-3 flex flex-wrap items-baseline whitespace-nowrap font-heading text-2xl leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums sm:mt-4 sm:text-3xl lg:text-4xl">
+                <dd className="mt-3 flex flex-wrap items-baseline justify-center whitespace-nowrap font-heading text-2xl leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums sm:mt-4 sm:justify-start sm:text-3xl lg:text-4xl">
                   <CountUp
                     to={stat.value}
                     decimals={stat.decimals}

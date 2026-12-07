@@ -16,6 +16,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const progressRef = useRef<HTMLSpanElement>(null);
+  const pendingMobileSectionRef = useRef<SectionId | null>(null);
 
   // Track which section is centered in the viewport
   useEffect(() => {
@@ -87,11 +88,41 @@ export function Navbar() {
     };
   }, [menuOpen]);
 
+  // Scroll to the tapped mobile drawer section after scroll lock releases and
+  // useModalBack's history.back() settles (prevents stopped Lenis / scroll restoration conflicts).
+  useEffect(() => {
+    if (menuOpen || !pendingMobileSectionRef.current) return;
+
+    const targetId = pendingMobileSectionRef.current;
+    pendingMobileSectionRef.current = null;
+
+    let rafId = 0;
+    const timer = window.setTimeout(() => {
+      rafId = window.requestAnimationFrame(() => {
+        window.__portfolioLenis?.start();
+        window.__portfolioLenis?.resize();
+        scrollToSection(targetId);
+      });
+    }, 60);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [menuOpen]);
+
   const handleNavigate = (event: React.MouseEvent, id: SectionId) => {
     event.preventDefault();
     setActive(id);
     setMenuOpen(false);
     scrollToSection(id);
+  };
+
+  const handleMobileNavigate = (event: React.MouseEvent, id: SectionId) => {
+    event.preventDefault();
+    setActive(id);
+    pendingMobileSectionRef.current = id;
+    setMenuOpen(false);
   };
 
   return (
@@ -197,6 +228,7 @@ export function Navbar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
+            data-lenis-prevent
             className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-background/95 p-5 backdrop-blur-2xl lg:hidden"
             role="dialog"
             aria-modal="true"
@@ -227,7 +259,7 @@ export function Navbar() {
                     initial={{ opacity: 0, x: -12 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: idx * 0.035 }}
-                    onClick={(event) => handleNavigate(event, section.id)}
+                    onClick={(event) => handleMobileNavigate(event, section.id)}
                     className={cn(
                       "liquid-glass flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium",
                       isActive ? "border-accent text-foreground" : "text-muted"

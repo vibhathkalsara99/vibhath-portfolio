@@ -16,12 +16,15 @@ import {
   X,
 } from "lucide-react";
 import { LiquidCard } from "@/components/ui/LiquidCard";
+import { MobileDeckPagination } from "@/components/ui/MobileDeckPagination";
+import { MobileFullPageSheet } from "@/components/ui/MobileFullPageSheet";
 import { MotionReveal } from "@/components/ui/MotionReveal";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { certifications } from "@/data/profile";
 import { useModalBack } from "@/hooks/useModalBack";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { useSwipe } from "@/hooks/useSwipe";
 import { cn } from "@/lib/cn";
 import { lockScroll } from "@/lib/scrollLock";
 import type {
@@ -46,10 +49,12 @@ export function CertificationsSection() {
   const [activeCategory, setActiveCategory] = React.useState<CertFilter>("All");
   const [selectedCert, setSelectedCert] =
     React.useState<CertificationItem | null>(null);
+  const [certDirection, setCertDirection] = React.useState<1 | -1>(1);
   const [selectedBadgeCert, setSelectedBadgeCert] =
     React.useState<CertificationItem | null>(null);
   const [canLeft, setCanLeft] = React.useState(false);
   const [canRight, setCanRight] = React.useState(true);
+  const [activeIndex, setActiveIndex] = React.useState(0);
 
   const railRef = React.useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -76,6 +81,25 @@ export function CertificationsSection() {
     if (!el) return;
     setCanLeft(el.scrollLeft > 8);
     setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+
+    const cards = el.querySelectorAll<HTMLElement>("[data-deck-card='true']");
+    if (cards.length > 0) {
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      let closest = 0;
+      if (maxScroll > 0 && el.scrollLeft >= maxScroll - 4) {
+        closest = cards.length - 1;
+      } else {
+        let minDist = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < cards.length; i += 1) {
+          const dist = Math.abs(cards[i].offsetLeft - el.scrollLeft);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = i;
+          }
+        }
+      }
+      setActiveIndex((prev) => (prev === closest ? prev : closest));
+    }
   }, []);
 
   React.useEffect(() => {
@@ -101,6 +125,23 @@ export function CertificationsSection() {
     });
   };
 
+  const scrollToIndex = (targetIdx: number) => {
+    const el = railRef.current;
+    const total = filtered.length;
+    if (!el || total === 0) return;
+    const wrapped = ((targetIdx % total) + total) % total;
+    setActiveIndex(wrapped);
+    const cards = el.querySelectorAll<HTMLElement>("[data-deck-card='true']");
+    const card = cards[wrapped];
+    if (!card) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const targetLeft = Math.min(maxScroll, card.offsetLeft);
+    el.scrollTo({
+      left: targetLeft,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  };
+
   return (
     <div className="space-y-8 sm:space-y-10">
       <MotionReveal>
@@ -121,7 +162,7 @@ export function CertificationsSection() {
         <div
           role="tablist"
           aria-label="Filter certifications by category"
-          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="flex flex-wrap items-center justify-center gap-2 sm:justify-start"
         >
           {CERT_FILTERS.filter(
             (cat) => cat === "All" || counts[cat] > 0
@@ -133,7 +174,10 @@ export function CertificationsSection() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => {
+                  setActiveCategory(cat);
+                  setActiveIndex(0);
+                }}
                 className={cn(
                   "relative shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium whitespace-nowrap transition-colors sm:text-[13px]",
                   active
@@ -191,61 +235,102 @@ export function CertificationsSection() {
       </div>
 
       {/* Horizontal Scrollable Credential Shelf */}
-      <div
-        ref={railRef}
-        onScroll={updateScrollEdges}
-        className="no-scrollbar -mt-2 snap-x snap-mandatory overflow-x-auto pt-2 pb-3"
-      >
-        <AnimatePresence
-          mode="wait"
-          initial={false}
-          onExitComplete={() => {
-            railRef.current?.scrollTo({ left: 0, behavior: "auto" });
-            requestAnimationFrame(updateScrollEdges);
-          }}
+      <div>
+        <div
+          ref={railRef}
+          onScroll={updateScrollEdges}
+          className="no-scrollbar -mt-2 snap-x snap-mandatory overflow-x-auto pt-2 pb-3"
         >
-          <motion.div
-            key={activeCategory}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-            transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
-            onAnimationComplete={updateScrollEdges}
-            className="flex w-max items-stretch gap-5"
+          <AnimatePresence
+            mode="wait"
+            initial={false}
+            onExitComplete={() => {
+              railRef.current?.scrollTo({ left: 0, behavior: "auto" });
+              requestAnimationFrame(updateScrollEdges);
+            }}
           >
-            {filtered.map((cert, idx) => (
-              <motion.div
-                key={cert.id}
-                initial={
-                  reduced ? false : { opacity: 0, y: 8, scale: 0.99 }
-                }
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{
-                  duration: 0.2,
-                  delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="flex w-[calc(100vw-2.75rem)] max-w-[340px] shrink-0 snap-start sm:w-[410px] sm:max-w-none lg:w-[440px]"
-              >
-                <CertificationCard
-                  cert={cert}
-                  index={idx}
-                  onInspect={() => setSelectedCert(cert)}
-                  onViewBadge={
-                    cert.badge ? () => setSelectedBadgeCert(cert) : undefined
+            <motion.div
+              key={activeCategory}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.09, ease: [0.22, 1, 0.36, 1] }}
+              onAnimationComplete={updateScrollEdges}
+              className="flex w-max items-stretch gap-5"
+            >
+              {filtered.map((cert, idx) => (
+                <motion.div
+                  key={cert.id}
+                  data-deck-card="true"
+                  initial={
+                    reduced ? false : { opacity: 0, y: 8, scale: 0.99 }
                   }
-                />
-              </motion.div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{
+                    duration: 0.2,
+                    delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="flex w-[calc(100vw-2rem)] shrink-0 snap-center sm:w-[410px] sm:snap-start lg:w-[440px]"
+                >
+                  <CertificationCard
+                    cert={cert}
+                    index={idx}
+                    onInspect={() => setSelectedCert(cert)}
+                    onViewBadge={
+                      cert.badge ? () => setSelectedBadgeCert(cert) : undefined
+                    }
+                  />
+                </motion.div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <MobileDeckPagination
+          activeIndex={activeIndex}
+          total={filtered.length}
+          label="certificate"
+          onPrev={() => scrollToIndex(activeIndex - 1)}
+          onNext={() => scrollToIndex(activeIndex + 1)}
+          onSelect={scrollToIndex}
+          className="mt-3"
+        />
       </div>
 
       {/* View-Only Credential Inspector Modal */}
       {selectedCert ? (
         <CertificateModal
           cert={selectedCert}
+          direction={certDirection}
           onClose={() => setSelectedCert(null)}
+          onPrev={
+            filtered.length > 1
+              ? () => {
+                  const curr = filtered.findIndex(
+                    (c) => c.id === selectedCert.id
+                  );
+                  const nextIdx =
+                    ((curr === -1 ? 0 : curr) - 1 + filtered.length) %
+                    filtered.length;
+                  setCertDirection(-1);
+                  setSelectedCert(filtered[nextIdx]);
+                }
+              : undefined
+          }
+          onNext={
+            filtered.length > 1
+              ? () => {
+                  const curr = filtered.findIndex(
+                    (c) => c.id === selectedCert.id
+                  );
+                  const nextIdx =
+                    ((curr === -1 ? 0 : curr) + 1) % filtered.length;
+                  setCertDirection(1);
+                  setSelectedCert(filtered[nextIdx]);
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -304,8 +389,8 @@ function CertificationCard({
         </button>
 
         {/* Issuer + Issued Year + Title */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-1.5 text-center sm:text-left">
+          <div className="flex items-center justify-center gap-2 sm:justify-between">
             <span
               className="rounded-lg px-2 py-0.5 font-sans text-[11px] font-semibold uppercase tracking-wider"
               style={{
@@ -334,10 +419,10 @@ function CertificationCard({
 
       {/* Topic Chips + Optional View Badge Button */}
       <div
-        className="mt-4 flex items-end justify-between gap-2.5 border-t pt-3.5"
+        className="mt-4 flex flex-col items-center justify-between gap-2.5 border-t pt-3.5 sm:flex-row sm:items-end"
         style={{ borderColor: "var(--cs-divider)" }}
       >
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
           {cert.topics.map((topic) => (
             <span
               key={topic}
@@ -438,10 +523,16 @@ function CertificatePreviewFallback({
 
 function CertificateModal({
   cert,
+  direction = 1,
   onClose,
+  onPrev,
+  onNext,
 }: {
   cert: CertificationItem;
+  direction?: 1 | -1;
   onClose: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
 }) {
   const isClient = React.useSyncExternalStore(
     emptySubscribe,
@@ -468,6 +559,11 @@ function CertificateModal({
     };
   }, [onClose]);
 
+  const swipe = useSwipe({
+    onSwipeLeft: () => onNext?.(),
+    onSwipeRight: () => onPrev?.(),
+  });
+
   const handleCopyCode = async () => {
     if (!cert.verificationCode) return;
     try {
@@ -487,14 +583,157 @@ function CertificateModal({
   if (!isClient) return null;
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${cert.title} credential viewer`}
-      className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
-      onClick={onClose}
-      onContextMenu={(e) => e.preventDefault()}
-    >
+    <>
+      {/* ==================== MOBILE SEPARATE SCROLLABLE PAGE (< sm) ==================== */}
+      <MobileFullPageSheet
+        ariaLabel={`${cert.title} credential viewer`}
+        onClose={onClose}
+        closeLabel="Close credential viewer"
+        resetKey={cert.id}
+        direction={direction}
+        swipeHandlers={swipe}
+        onPrev={onPrev}
+        onNext={onNext}
+        prevLabel="Previous certificate"
+        nextLabel="Next certificate"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <div className="flex flex-col items-center gap-5 text-center">
+          {/* Header */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span
+                className="rounded-full px-3 py-1 font-sans text-xs font-semibold"
+                style={{
+                  backgroundColor: "var(--cs-pill-bg)",
+                  color: "var(--cs-pill-text)",
+                }}
+              >
+                {cert.category}
+              </span>
+              <span className="font-sans text-xs text-muted">
+                {cert.kind} · Issued {cert.issued}
+              </span>
+            </div>
+
+            <h3 className="font-heading text-2xl leading-tight font-semibold text-foreground">
+              {cert.title}
+            </h3>
+
+            <p className="font-sans text-sm font-medium text-accent">
+              {cert.issuer}
+            </p>
+          </div>
+
+          {/* Full-Width View-Only Certificate Image */}
+          <div
+            className="relative w-full overflow-hidden border bg-black/30 select-none"
+            style={{ borderColor: "var(--cs-divider)" }}
+          >
+            <SafeImage
+              src={cert.image}
+              alt={`${cert.title} certificate`}
+              width={1600}
+              height={1000}
+              className="h-auto w-full object-contain select-none"
+              fallback={<CertificatePreviewFallback cert={cert} index={0} />}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 select-none"
+              onContextMenu={(e) => e.preventDefault()}
+            />
+          </div>
+
+          {/* Description */}
+          <p className="font-sans text-sm leading-relaxed text-muted">
+            {cert.description}
+          </p>
+
+          {/* Topic Chips */}
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {cert.topics.map((topic) => (
+              <span
+                key={topic}
+                className="rounded-lg border px-2.5 py-1 font-sans text-xs font-medium text-foreground"
+                style={{
+                  borderColor: "var(--cs-divider)",
+                  backgroundColor: "var(--cs-control-bg)",
+                }}
+              >
+                {topic}
+              </span>
+            ))}
+          </div>
+
+          {/* Verification Code & Credentials Button */}
+          <div className="flex w-full flex-col items-center gap-2.5 pt-1">
+            {cert.verificationCode ? (
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                aria-label={
+                  copiedCode
+                    ? "Verification code copied"
+                    : `Copy verification code ${cert.verificationCode}`
+                }
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 font-sans text-xs font-medium text-foreground transition hover:border-accent"
+                style={{
+                  borderColor: "var(--cs-glass-border)",
+                  backgroundColor: "var(--cs-control-bg)",
+                }}
+              >
+                <span className="text-muted">Verification Code:</span>
+                <span className="font-semibold tracking-wide text-foreground">
+                  {cert.verificationCode}
+                </span>
+                {copiedCode ? (
+                  <Check
+                    className="h-3.5 w-3.5 text-emerald-500"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Copy
+                    className="h-3.5 w-3.5 text-muted"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            ) : null}
+
+            {cert.credentialUrl ? (
+              <a
+                href={cert.credentialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-3 font-sans text-xs font-semibold text-white shadow-md"
+                style={{ background: "var(--cs-btn-primary)" }}
+              >
+                <span>View Credentials</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-sans text-xs text-muted">
+                <ShieldCheck
+                  className="h-3.5 w-3.5 text-accent-secondary"
+                  aria-hidden="true"
+                />
+                <span>View-Only Credential</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </MobileFullPageSheet>
+
+      {/* ==================== DESKTOP CREDENTIAL MODAL (sm+ untouched) ==================== */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${cert.title} credential viewer`}
+        className="modal-backdrop-enter fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:flex sm:p-6"
+        onClick={onClose}
+        onContextMenu={(e) => e.preventDefault()}
+      >
       <div
         className="liquid-glass modal-panel-enter relative flex max-h-[90svh] w-full max-w-5xl flex-col overflow-y-auto rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
@@ -635,7 +874,8 @@ function CertificateModal({
           </div>
         </div>
       </div>
-    </div>,
+      </div>
+    </>,
     document.body
   );
 }
@@ -670,14 +910,86 @@ function BadgeModal({
   if (!isClient) return null;
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${cert.title} digital badge`}
-      className="modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:p-6"
-      onClick={onClose}
-      onContextMenu={(e) => e.preventDefault()}
-    >
+    <>
+      {/* ==================== MOBILE SEPARATE SCROLLABLE PAGE (< sm) ==================== */}
+      <MobileFullPageSheet
+        ariaLabel={`${cert.title} digital badge`}
+        onClose={onClose}
+        closeLabel="Close badge viewer"
+        resetKey={cert.id}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="space-y-2">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1 font-sans text-xs font-semibold"
+              style={{
+                backgroundColor: "var(--cs-pill-bg)",
+                color: "var(--cs-pill-text)",
+              }}
+            >
+              <Award className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Digital Badge</span>
+            </span>
+            <h3 className="font-heading text-2xl leading-tight font-semibold text-foreground">
+              {cert.title}
+            </h3>
+            <p className="font-sans text-sm font-medium text-accent">
+              {cert.issuer}
+            </p>
+          </div>
+
+          <div
+            className="relative flex aspect-square w-full max-w-sm items-center justify-center overflow-hidden border p-6 select-none"
+            style={{
+              borderColor: "var(--cs-divider)",
+              background:
+                "radial-gradient(circle at 50% 42%, rgba(234, 88, 12, 0.16) 0%, var(--cs-control-bg) 70%)",
+            }}
+          >
+            <SafeImage
+              src={cert.badge ?? ""}
+              alt={`${cert.title} digital badge`}
+              width={640}
+              height={640}
+              className="h-full w-full object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.32)] select-none"
+              fallback={<BadgePreviewFallback cert={cert} />}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 select-none"
+              onContextMenu={(e) => e.preventDefault()}
+            />
+          </div>
+
+          <span className="font-sans text-xs text-muted tabular-nums">
+            {cert.shortIssuer} · Issued {cert.issued}
+          </span>
+
+          {cert.credentialUrl ? (
+            <a
+              href={cert.credentialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full max-w-sm items-center justify-center gap-1.5 rounded-xl px-4 py-3 font-sans text-xs font-semibold text-white shadow-md"
+              style={{ background: "var(--cs-btn-primary)" }}
+            >
+              <span>View Credentials</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
+      </MobileFullPageSheet>
+
+      {/* ==================== DESKTOP BADGE MODAL (sm+ untouched) ==================== */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${cert.title} digital badge`}
+        className="modal-backdrop-enter fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-md sm:flex sm:p-6"
+        onClick={onClose}
+        onContextMenu={(e) => e.preventDefault()}
+      >
       <div
         className="liquid-glass modal-panel-enter relative flex max-h-[90svh] w-full max-w-md flex-col overflow-y-auto rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
@@ -757,7 +1069,8 @@ function BadgeModal({
           ) : null}
         </div>
       </div>
-    </div>,
+      </div>
+    </>,
     document.body
   );
 }

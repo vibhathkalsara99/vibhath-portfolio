@@ -7,16 +7,27 @@ import { PortraitBinaryField } from "@/components/sections/PortraitBinaryField";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { GithubIcon, LinkedinIcon } from "@/components/ui/SocialIcons";
 import { hero, profile } from "@/data/profile";
+import { cn } from "@/lib/cn";
 import { scrollToSection } from "@/lib/scroll";
 
 const delayStyle = (step: number) => ({ "--d": step }) as React.CSSProperties;
 
 export function HeroSection() {
   const { introOpen, introLeaving } = useIntro();
+  const [hasScrolled, setHasScrolled] = React.useState(false);
 
   const ready = !introOpen || introLeaving;
   const [firstName, ...restNames] = profile.name.split(" ");
   const lastName = restNames.join(" ");
+
+  React.useEffect(() => {
+    const onScroll = () => {
+      setHasScrolled(window.scrollY > 18);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleNavClick = (event: React.MouseEvent, id: string) => {
     event.preventDefault();
@@ -28,9 +39,12 @@ export function HeroSection() {
       data-hero-ready={ready}
       className="relative flex min-h-[calc(100svh-6.5rem)] flex-col justify-between py-4 sm:py-8"
     >
-      <div className="my-auto grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="my-auto grid grid-cols-1 items-center gap-3 lg:grid-cols-12 lg:gap-12">
         {/* Left: Copy & Primary Actions */}
-        <div data-bg-clear="soft" className="space-y-6 lg:col-span-6">
+        <div
+          data-bg-clear="soft"
+          className="space-y-6 text-center lg:col-span-6 lg:text-left"
+        >
           {/* Status Pill */}
           <div className="hero-up" style={delayStyle(0)}>
             <div className="liquid-glass inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5">
@@ -76,15 +90,15 @@ export function HeroSection() {
 
           {/* Intro Bio */}
           <p
-            className="hero-up max-w-2xl text-base leading-relaxed text-muted sm:text-lg"
+            className="hero-up mx-auto max-w-2xl text-base leading-relaxed text-muted sm:text-lg lg:mx-0"
             style={delayStyle(3)}
           >
             {hero.lead}
           </p>
 
-          {/* Primary CTA, Resume Downloads & Social Links */}
+          {/* Desktop Primary CTA, Resume Downloads & Social Links (lg+ unchanged) */}
           <div
-            className="hero-up flex flex-wrap items-center gap-2 pt-2 sm:gap-2.5 lg:flex-nowrap"
+            className="hero-up hidden flex-wrap items-center gap-2 pt-2 sm:gap-2.5 lg:flex lg:flex-nowrap lg:justify-start"
             style={delayStyle(4)}
           >
             <a
@@ -161,12 +175,12 @@ export function HeroSection() {
 
         {/* Right: Clean Frameless Hero Portrait with Animated Copper Slate Backdrop */}
         <div
-          className="hero-up flex justify-center lg:col-span-6 lg:justify-end"
+          className="hero-up -mt-5 flex justify-center pt-3 lg:col-span-6 lg:mt-0 lg:justify-end lg:pt-0"
           style={delayStyle(2.5)}
         >
           <div
             data-bg-clear="portrait"
-            className="relative flex w-full max-w-[300px] items-center justify-center sm:max-w-[420px] lg:max-w-[var(--hero-photo-max)] lg:translate-x-8 xl:translate-x-12"
+            className="relative flex w-full max-w-[420px] items-center justify-center sm:max-w-[440px] lg:max-w-[var(--hero-photo-max)] lg:translate-x-8 xl:translate-x-12"
             style={
               {
                 "--hero-photo-max": `${hero.photo.size ?? 560}px`,
@@ -175,28 +189,103 @@ export function HeroSection() {
           >
             <PortraitBinaryField />
 
-            <SafeImage
-              src={hero.photo.src}
-              alt={hero.photo.alt}
-              width={hero.photo.width}
-              height={hero.photo.height}
-              priority
-              draggable={false}
-              className="relative z-10 h-auto w-full object-contain select-none"
-              style={{
-                ...(hero.photo.scale && hero.photo.scale !== 1
-                  ? { transform: `scale(${hero.photo.scale})` }
-                  : {}),
-                WebkitMaskImage:
-                  "linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%), radial-gradient(ellipse 88% 92% at 50% 44%, #000 66%, transparent 100%)",
-                WebkitMaskComposite: "source-in",
-                maskImage:
-                  "linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%), radial-gradient(ellipse 88% 92% at 50% 44%, #000 66%, transparent 100%)",
-                maskComposite: "intersect",
-              }}
-              fallback={<PortraitPlaceholder />}
-            />
+            <div className="relative z-10 w-full origin-bottom scale-[1.12] sm:scale-100">
+              <SafeImage
+                src={hero.photo.src}
+                alt={hero.photo.alt}
+                width={hero.photo.width}
+                height={hero.photo.height}
+                priority
+                draggable={false}
+                className="relative z-10 h-auto w-full object-contain select-none"
+                style={{
+                  ...(hero.photo.scale && hero.photo.scale !== 1
+                    ? { transform: `scale(${hero.photo.scale})` }
+                    : {}),
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%), radial-gradient(ellipse 88% 92% at 50% 44%, #000 66%, transparent 100%)",
+                  WebkitMaskComposite: "source-in",
+                  maskImage:
+                    "linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%), radial-gradient(ellipse 88% 92% at 50% 44%, #000 66%, transparent 100%)",
+                  maskComposite: "intersect",
+                }}
+                fallback={<PortraitPlaceholder />}
+              />
+            </div>
           </div>
+        </div>
+
+        {/* Mobile Actions Below Portrait (< lg only): Profiles on Row 1, Resumes on Row 2 */}
+        <div
+          className="hero-up flex flex-col items-center gap-3 pt-1 lg:hidden"
+          style={delayStyle(4)}
+        >
+          {/* Row 1: Profile Buttons */}
+          <div className="flex items-center justify-center gap-3">
+            <a
+              href={profile.links.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              title="GitHub"
+              className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground"
+            >
+              <GithubIcon className="h-4.5 w-4.5" />
+            </a>
+            <a
+              href={profile.links.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile"
+              title="LinkedIn"
+              className="liquid-glass liquid-glass-interactive inline-flex h-10 w-10 items-center justify-center rounded-full text-foreground"
+            >
+              <LinkedinIcon className="h-4.5 w-4.5" />
+            </a>
+          </div>
+
+          {/* Row 2: Resume Download Buttons — Revealed Once User Scrolls on Mobile */}
+          {profile.links.cv || profile.links.cvDevops ? (
+            <div
+              aria-hidden={!hasScrolled}
+              className={cn(
+                "flex flex-nowrap items-center justify-center gap-2.5 transition-all duration-300 ease-out",
+                hasScrolled
+                  ? "translate-y-0 opacity-100"
+                  : "pointer-events-none translate-y-2.5 opacity-0"
+              )}
+            >
+              {profile.links.cv ? (
+                <a
+                  href={profile.links.cv}
+                  download
+                  tabIndex={hasScrolled ? 0 : -1}
+                  className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-3.5 py-2.5 text-[13px] font-medium text-foreground sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+                >
+                  <Download
+                    className="h-3.5 w-3.5 text-accent sm:h-4 sm:w-4"
+                    aria-hidden="true"
+                  />
+                  <span>SE Resume</span>
+                </a>
+              ) : null}
+
+              {profile.links.cvDevops ? (
+                <a
+                  href={profile.links.cvDevops}
+                  download
+                  tabIndex={hasScrolled ? 0 : -1}
+                  className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-3.5 py-2.5 text-[13px] font-medium text-foreground sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+                >
+                  <Download
+                    className="h-3.5 w-3.5 text-accent-secondary sm:h-4 sm:w-4"
+                    aria-hidden="true"
+                  />
+                  <span>DevOps Resume</span>
+                </a>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
 

@@ -380,7 +380,7 @@ function SkillGroupCard({
     >
       <div className="space-y-4">
         {/* Card Header */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-center gap-2 sm:justify-between">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden="true"

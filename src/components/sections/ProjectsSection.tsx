@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -10,6 +11,7 @@ import {
   ExternalLink,
   Layers,
   Maximize2,
+  X,
 } from "lucide-react";
 import { Lightbox } from "@/components/ui/Lightbox";
 import { MotionReveal } from "@/components/ui/MotionReveal";
@@ -18,15 +20,18 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { GithubIcon } from "@/components/ui/SocialIcons";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { projects } from "@/data/profile";
+import { useModalBack } from "@/hooks/useModalBack";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSwipe } from "@/hooks/useSwipe";
 import { cn } from "@/lib/cn";
+import { lockScroll } from "@/lib/scrollLock";
 import type { PhotoItem, ProjectItem } from "@/types/portfolio";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const SPINE_WIDTH = 60;
 const DECK_GAP = 10;
 const MAX_VISIBLE_PANELS = 4; // 1 expanded project + 3 visible vertical spines
+const emptySubscribe = () => () => {};
 
 function computeWindowStart(
   target: number,
@@ -66,6 +71,8 @@ export function ProjectsSection() {
   const [index, setIndex] = React.useState(0);
   const [windowStart, setWindowStart] = React.useState(0);
   const [expandedWidth, setExpandedWidth] = React.useState(0);
+  const [mobileDirection, setMobileDirection] = React.useState<1 | -1>(1);
+  const [mobileModalOpen, setMobileModalOpen] = React.useState(false);
 
   const hiddenLeft = windowStart;
   const hiddenRight = Math.max(0, total - (windowStart + visibleCount));
@@ -83,10 +90,14 @@ export function ProjectsSection() {
   const current = projects[index];
 
   const selectProject = React.useCallback(
-    (target: number) => {
+    (target: number, explicitDir?: 1 | -1) => {
       if (total <= 1) return;
       const next = ((target % total) + total) % total;
       if (next === index) return;
+      const inferredDir: 1 | -1 =
+        explicitDir ??
+        (target > index ? 1 : target < index ? -1 : 1);
+      setMobileDirection(inferredDir);
       setIndex(next);
       setWindowStart((prev) =>
         computeWindowStart(next, prev, total, visibleCount)
@@ -401,95 +412,72 @@ export function ProjectsSection() {
         ) : null}
       </div>
 
-      {/* ==================== MOBILE / TABLET VERTICAL EXPANDING DECK (< lg) ==================== */}
-      <div className="space-y-3 lg:hidden" {...swipe}>
-        {projects.map((proj, idx) => {
-          const active = idx === index;
-          const canZoom = Boolean(
-            proj.image?.src && hasRealImage[proj.image.src]
-          );
-
-          return (
-            <div
-              key={`mobile-${proj.id}-${idx}`}
-              className="liquid-glass overflow-hidden rounded-2xl transition-colors duration-200"
-              style={
-                active ? { borderColor: "var(--cs-pill-border)" } : undefined
-              }
-            >
-              <button
-                type="button"
-                aria-expanded={active}
-                onClick={() => selectProject(idx)}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left"
+      {/* ==================== MOBILE / TABLET SINGLE-CARD DECK (< lg) ==================== */}
+      <div className="overflow-hidden rounded-3xl lg:hidden" {...swipe}>
+        {/* GPU-Composited Sliding Track: All cards stay mounted & decoded for zero-glitch 60fps transitions */}
+        <div
+          className="flex will-change-transform"
+          style={{
+            transform: `translate3d(-${index * 100}%, 0, 0)`,
+            transition: reduced
+              ? "none"
+              : "transform 400ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          {projects.map((proj, idx) => {
+            const isActive = idx === index;
+            return (
+              <div
+                key={`mobile-slide-${proj.id}-${idx}`}
+                aria-hidden={!isActive}
+                className="w-full shrink-0"
+                style={{
+                  opacity: isActive ? 1 : 0.35,
+                  transition: reduced ? "none" : "opacity 320ms ease",
+                }}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={cn(
-                      "font-sans text-xs font-semibold tabular-nums",
-                      active ? "text-accent" : "text-muted"
-                    )}
-                  >
-                    {pad(idx + 1)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-heading text-base font-semibold text-foreground">
-                      {proj.name}
-                    </p>
-                    {!active ? (
-                      <p className="truncate font-sans text-xs text-muted">
-                        {proj.type}
-                        {proj.status ? ` · ${proj.status}` : ""}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <ChevronDown
-                  aria-hidden="true"
-                  className={cn(
-                    "h-4 w-4 shrink-0 text-muted transition-transform duration-300",
-                    active && "rotate-180 text-accent"
-                  )}
+                <MobileProjectPreviewCard
+                  project={proj}
+                  index={idx}
+                  isActive={isActive}
+                  onExpand={() => setMobileModalOpen(true)}
                 />
-              </button>
-
-              <AnimatePresence initial={false}>
-                {active ? (
-                  <motion.div
-                    initial={
-                      reduced ? { opacity: 1 } : { opacity: 0, height: 0 }
-                    }
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                    transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <div
-                      className="border-t px-4 pt-4 pb-5 sm:px-5"
-                      style={{ borderColor: "var(--cs-divider)" }}
-                    >
-                      <ExpandedProjectContent
-                        project={proj}
-                        index={idx}
-                        isActive={active}
-                        canZoom={canZoom}
-                        onOpenLightbox={() => openProjectLightbox(proj)}
-                      />
-                    </div>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Mobile Full-Screen Expanded Project View (< lg) */}
+      {mobileModalOpen ? (
+        <MobileProjectDetailModal
+          project={current}
+          index={index}
+          total={total}
+          direction={mobileDirection}
+          onPrev={() => selectProject(index - 1, -1)}
+          onNext={() => selectProject(index + 1, 1)}
+          onClose={() => setMobileModalOpen(false)}
+        />
+      ) : null}
 
       {/* ==================== COMPACT DECK NAVIGATION FOOTER ==================== */}
       <div
         data-bg-clear="soft"
-        className="flex items-center justify-center px-1"
+        className="flex items-center justify-center gap-3 px-1 sm:gap-4"
       >
+        {/* Mobile Previous Button (left of 01 / 07) */}
+        {total > 1 ? (
+          <button
+            type="button"
+            onClick={() => selectProject(index - 1, -1)}
+            aria-label="Previous project"
+            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground lg:hidden"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+
         <div className="flex items-center gap-3">
           <span className="font-sans text-xs font-medium text-muted tabular-nums">
             <strong className="font-semibold text-foreground">
@@ -515,6 +503,18 @@ export function ProjectsSection() {
             ))}
           </div>
         </div>
+
+        {/* Mobile Next Button (right of indicator pills) */}
+        {total > 1 ? (
+          <button
+            type="button"
+            onClick={() => selectProject(index + 1, 1)}
+            aria-label="Next project"
+            className="liquid-glass liquid-glass-interactive inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground lg:hidden"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
 
       {/* Full-Screen Screenshot Lightbox */}
@@ -907,6 +907,587 @@ function CompactMockupFallback({
 
       <div className="relative z-10 truncate font-sans text-[11px] text-slate-300/75">
         /public/images/projects/
+      </div>
+    </div>
+  );
+}
+
+interface MobileProjectPreviewCardProps {
+  project: ProjectItem;
+  index: number;
+  isActive: boolean;
+  onExpand: () => void;
+}
+
+/**
+ * Compact single-card mobile showcase: preview image, project name,
+ * and a clear See More button to open the full-screen project detail view.
+ */
+function MobileProjectPreviewCard({
+  project,
+  index,
+  isActive,
+  onExpand,
+}: MobileProjectPreviewCardProps) {
+  const fit = project.image?.fit ?? "cover";
+
+  return (
+    <div
+      className="liquid-glass overflow-hidden rounded-3xl p-4 sm:p-5"
+      style={{ borderColor: "var(--cs-pill-border)" }}
+    >
+      <div className="space-y-4">
+        {/* Browser-Framed 16:10 Project Preview Image */}
+        <button
+          type="button"
+          tabIndex={isActive ? 0 : -1}
+          onClick={onExpand}
+          aria-label={`Expand ${project.name} details`}
+          className="group block w-full cursor-pointer overflow-hidden rounded-2xl border text-left transition-colors duration-300 hover:border-accent/55"
+          style={{
+            borderColor: "var(--cs-glass-border)",
+            backgroundColor: "var(--cs-surface)",
+            boxShadow: "0 12px 26px -14px rgba(0, 0, 0, 0.35)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="flex h-6 items-center border-b px-3"
+            style={{
+              borderColor: "var(--cs-divider)",
+              backgroundColor: "var(--cs-control-bg)",
+            }}
+          >
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: "var(--cs-accent)" }}
+              />
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: "var(--cs-accent-secondary)" }}
+              />
+              <span
+                className="h-2 w-2 rounded-full opacity-55"
+                style={{ backgroundColor: "var(--cs-muted)" }}
+              />
+            </div>
+          </div>
+
+          <div
+            className="relative aspect-[16/10] w-full overflow-hidden"
+            style={{
+              background: project.image?.bg ?? "var(--cs-control-bg)",
+            }}
+          >
+            <SafeImage
+              src={project.image?.src}
+              alt={project.image?.alt ?? `${project.name} screenshot`}
+              width={project.image?.width ?? 1600}
+              height={project.image?.height ?? 1000}
+              loading="eager"
+              decoding="async"
+              className={cn(
+                "h-full w-full transition-transform duration-500 select-none group-hover:scale-[1.03]",
+                fit === "contain" ? "object-contain p-1.5" : "object-cover"
+              )}
+              style={
+                project.image?.position
+                  ? { objectPosition: project.image.position }
+                  : undefined
+              }
+              fallback={<CompactMockupFallback project={project} index={index} />}
+            />
+          </div>
+        </button>
+
+        {/* Project Name Only */}
+        <h3 className="px-1 text-center font-heading text-xl leading-tight font-semibold text-foreground sm:text-2xl">
+          {project.name}
+        </h3>
+
+        {/* See More / Expand Action Button */}
+        <button
+          type="button"
+          tabIndex={isActive ? 0 : -1}
+          onClick={onExpand}
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-sans text-sm font-semibold text-white shadow-md transition active:scale-[0.99]"
+          style={{ background: "var(--cs-btn-primary)" }}
+        >
+          <span>See More</span>
+          <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface MobileProjectDetailModalProps {
+  project: ProjectItem;
+  index: number;
+  total: number;
+  direction: 1 | -1;
+  onPrev: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}
+
+/**
+ * Separate full-viewport scrollable mobile project page with full text content,
+ * action links, expandable tech stack, safe-area margins for native mobile UI,
+ * a sticky Close button, and Prev/Next circular arrows that appear only when
+ * scrolled to the bottom of the page.
+ */
+function MobileProjectDetailModal({
+  project,
+  index,
+  total,
+  direction,
+  onPrev,
+  onNext,
+  onClose,
+}: MobileProjectDetailModalProps) {
+  const isClient = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const reduced = useReducedMotion();
+  const scrollBodyRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const [showBottomNav, setShowBottomNav] = React.useState(false);
+
+  useModalBack(true, onClose);
+
+  const updateBottomVisibility = React.useCallback(() => {
+    const el = scrollBodyRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollHeight - el.clientHeight;
+    if (maxScroll <= 12) {
+      setShowBottomNav(true);
+      return;
+    }
+    const distanceFromBottom = maxScroll - el.scrollTop;
+    const threshold = Math.min(40, maxScroll * 0.45);
+    setShowBottomNav(el.scrollTop > 4 && distanceFromBottom <= threshold);
+  }, []);
+
+  const handlePrev = React.useCallback(() => {
+    setShowBottomNav(false);
+    onPrev();
+  }, [onPrev]);
+
+  const handleNext = React.useCallback(() => {
+    setShowBottomNav(false);
+    onNext();
+  }, [onNext]);
+
+  React.useEffect(() => {
+    const unlock = lockScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      if (event.key === "ArrowLeft") handlePrev();
+      if (event.key === "ArrowRight") handleNext();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      unlock();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose, handlePrev, handleNext]);
+
+  // Track scroll position & dynamic content height (e.g. Tech Stack accordion toggle)
+  React.useEffect(() => {
+    if (!isClient) return;
+    const scroller = scrollBodyRef.current;
+    const content = contentRef.current;
+    if (!scroller) return;
+
+    const rafId = window.requestAnimationFrame(updateBottomVisibility);
+    scroller.addEventListener("scroll", updateBottomVisibility, {
+      passive: true,
+    });
+    window.addEventListener("resize", updateBottomVisibility);
+
+    let observer: ResizeObserver | null = null;
+    if (content && typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateBottomVisibility);
+      observer.observe(content);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener("scroll", updateBottomVisibility);
+      window.removeEventListener("resize", updateBottomVisibility);
+      observer?.disconnect();
+    };
+  }, [isClient, index, updateBottomVisibility]);
+
+  // Reset scroll to top cleanly when switching projects
+  React.useEffect(() => {
+    scrollBodyRef.current?.scrollTo({ top: 0, behavior: "auto" });
+    const rafId = window.requestAnimationFrame(updateBottomVisibility);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [index, updateBottomVisibility]);
+
+  const modalSwipe = useSwipe({
+    onSwipeLeft: handleNext,
+    onSwipeRight: handlePrev,
+  });
+
+  if (!isClient) return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.name} full project details`}
+      className="modal-backdrop-enter fixed inset-0 z-[45] h-dvh bg-background lg:hidden"
+      {...modalSwipe}
+    >
+      {/* Full-Viewport Scrollable Page Container (No Enclosing Fixed Card Box) */}
+      <div
+        ref={scrollBodyRef}
+        data-lenis-prevent
+        className="h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain"
+      >
+        <div className="flex min-h-full flex-col">
+          {/* Sticky Floating Circular Close Button (Safe-Area Top & Side Margins for Status Bar) */}
+          <div
+            className="pointer-events-none sticky top-0 z-20 flex items-center justify-end"
+            style={{
+              paddingTop: "calc(env(safe-area-inset-top, 0px) + 1.5rem)",
+              paddingRight: "calc(env(safe-area-inset-right, 0px) + 1.25rem)",
+              paddingLeft: "calc(env(safe-area-inset-left, 0px) + 1.25rem)",
+              paddingBottom: "0.5rem",
+            }}
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close project details"
+              className="liquid-glass liquid-glass-interactive pointer-events-auto inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-foreground shadow-md"
+              style={{ backgroundColor: "var(--cs-nav-bg)" }}
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Scrollable Project Page Content (Safe-Area Side & Bottom Margins for Native Nav Bar) */}
+          <div
+            ref={contentRef}
+            className="mx-auto flex w-full max-w-xl flex-1 flex-col pt-3"
+            style={{
+              paddingLeft: "calc(env(safe-area-inset-left, 0px) + 1.5rem)",
+              paddingRight: "calc(env(safe-area-inset-right, 0px) + 1.5rem)",
+              paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 3.75rem)",
+            }}
+          >
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+              <motion.div
+                key={`modal-${project.id}-${index}`}
+                custom={direction}
+                initial={
+                  reduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, x: direction * 26, scale: 0.985 }
+                }
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={
+                  reduced
+                    ? { opacity: 0 }
+                    : { opacity: 0, x: -direction * 26, scale: 0.985 }
+                }
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <MobileExpandedProjectContent project={project} index={index} />
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Bottom Circular Previous / Next Arrow Buttons — Shown Only When Scrolled to Bottom */}
+            {total > 1 ? (
+              <div
+                aria-hidden={!showBottomNav}
+                className={cn(
+                  "mt-auto flex items-center justify-center gap-4 pt-10 transition-all duration-300 ease-out",
+                  showBottomNav
+                    ? "translate-y-0 opacity-100"
+                    : "pointer-events-none translate-y-3 opacity-0"
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  tabIndex={showBottomNav ? 0 : -1}
+                  aria-label="Previous project"
+                  className="liquid-glass liquid-glass-interactive inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-foreground shadow-md"
+                  style={{ backgroundColor: "var(--cs-nav-bg)" }}
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  tabIndex={showBottomNav ? 0 : -1}
+                  aria-label="Next project"
+                  className="liquid-glass liquid-glass-interactive inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-foreground shadow-md"
+                  style={{ backgroundColor: "var(--cs-nav-bg)" }}
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+interface MobileExpandedProjectContentProps {
+  project: ProjectItem;
+  index: number;
+}
+
+/**
+ * Scrollable mobile project page layout (preview image lives on the deck card,
+ * giving this page open typography, highlights, action links & expandable tech stack).
+ */
+function MobileExpandedProjectContent({
+  project,
+  index,
+}: MobileExpandedProjectContentProps) {
+  const [techOpen, setTechOpen] = React.useState(false);
+  const reduced = useReducedMotion();
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Header: Badges, Context, Title & Subtitle */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="rounded-full px-3 py-1 font-sans text-xs font-semibold tabular-nums"
+            style={{
+              backgroundColor: "var(--cs-pill-bg)",
+              color: "var(--cs-pill-text)",
+            }}
+          >
+            {pad(index + 1)} · {project.type}
+          </span>
+          {project.status ? (
+            <span
+              className="rounded-full border px-3 py-1 font-sans text-xs font-medium text-accent-secondary"
+              style={{
+                borderColor: "var(--cs-divider)",
+                backgroundColor: "var(--cs-control-bg)",
+              }}
+            >
+              {project.status}
+            </span>
+          ) : null}
+        </div>
+
+        <p className="pt-1 font-sans text-xs font-semibold uppercase tracking-[0.09em] text-accent-secondary">
+          {project.context}
+        </p>
+
+        <h3 className="font-heading text-[26px] leading-tight font-semibold text-foreground sm:text-3xl">
+          {project.name}
+        </h3>
+
+        <p className="font-sans text-[15px] leading-relaxed text-muted sm:text-base">
+          {project.subtitle}
+        </p>
+      </div>
+
+      {/* Highlights List */}
+      <div
+        className="border-t pt-5"
+        style={{ borderColor: "var(--cs-divider)" }}
+      >
+        <ul className="space-y-3">
+          {project.built.map((point) => (
+            <li
+              key={point}
+              className="flex items-start gap-3 font-sans text-sm leading-relaxed text-muted sm:text-[15px]"
+            >
+              <span
+                aria-hidden="true"
+                className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+              />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Action Links */}
+      {project.links.live &&
+      project.links.githubFrontend &&
+      project.links.githubBackend ? (
+        <div className="space-y-2.5 pt-1">
+          <div className="grid grid-cols-2 gap-2.5">
+            <a
+              href={project.links.githubFrontend}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass liquid-glass-interactive inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-3 font-sans text-xs font-medium text-foreground sm:text-sm"
+            >
+              <GithubIcon className="h-4 w-4" />
+              <span>Frontend</span>
+            </a>
+            <a
+              href={project.links.githubBackend}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass liquid-glass-interactive inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-3 font-sans text-xs font-medium text-foreground sm:text-sm"
+            >
+              <GithubIcon className="h-4 w-4" />
+              <span>Backend</span>
+            </a>
+          </div>
+          <a
+            href={project.links.live}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-3 font-sans text-xs font-semibold text-white shadow-md sm:text-sm"
+            style={{ background: "var(--cs-btn-primary)" }}
+          >
+            <span>Live</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          {project.links.live ? (
+            <a
+              href={project.links.live}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 font-sans text-xs font-semibold text-white shadow-md sm:text-sm"
+              style={{ background: "var(--cs-btn-primary)" }}
+            >
+              <span>Live</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : null}
+
+          {project.links.github ? (
+            <a
+              href={project.links.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 font-sans text-xs font-medium text-foreground sm:text-sm"
+            >
+              <GithubIcon className="h-4 w-4" />
+              <span>Source Code</span>
+            </a>
+          ) : null}
+
+          {project.links.githubFrontend ? (
+            <a
+              href={project.links.githubFrontend}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-3 font-sans text-xs font-medium text-foreground sm:text-sm"
+            >
+              <GithubIcon className="h-4 w-4" />
+              <span>Frontend</span>
+            </a>
+          ) : null}
+
+          {project.links.githubBackend ? (
+            <a
+              href={project.links.githubBackend}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="liquid-glass liquid-glass-interactive inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 py-3 font-sans text-xs font-medium text-foreground sm:text-sm"
+            >
+              <GithubIcon className="h-4 w-4" />
+              <span>Backend</span>
+            </a>
+          ) : null}
+        </div>
+      )}
+
+      {/* Expandable Tech Stack Button & Panel */}
+      <div
+        className="border-t pt-5"
+        style={{ borderColor: "var(--cs-divider)" }}
+      >
+        <button
+          type="button"
+          aria-expanded={techOpen}
+          onClick={() => setTechOpen((prev) => !prev)}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-4 py-3 font-sans text-xs font-semibold text-foreground transition hover:border-accent/55 sm:text-sm"
+          style={{
+            borderColor: techOpen
+              ? "var(--cs-pill-border)"
+              : "var(--cs-divider)",
+            backgroundColor: techOpen
+              ? "var(--cs-pill-bg)"
+              : "var(--cs-control-bg)",
+          }}
+        >
+          <span className="inline-flex items-center gap-2">
+            <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>Tech Stack</span>
+            <span
+              className="rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
+              style={{
+                backgroundColor: "var(--cs-control-bg)",
+                color: "var(--cs-muted)",
+              }}
+            >
+              {project.tech.length}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "h-4 w-4 text-muted transition-transform duration-300",
+              techOpen && "rotate-180 text-accent"
+            )}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {techOpen ? (
+            <motion.div
+              initial={
+                reduced ? { opacity: 0 } : { opacity: 0, height: 0 }
+              }
+              animate={{ opacity: 1, height: "auto" }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="flex flex-wrap items-center gap-2 pt-3.5">
+                {project.tech.map((chip) => (
+                  <span
+                    key={chip.name}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-sans text-xs font-medium text-foreground"
+                    style={{
+                      borderColor: "var(--cs-divider)",
+                      backgroundColor: "var(--cs-control-bg)",
+                    }}
+                  >
+                    <span className="text-accent-secondary">
+                      <TechIcon
+                        name={chip.name}
+                        icon={chip.icon}
+                        glyph={chip.glyph}
+                        size={14}
+                      />
+                    </span>
+                    <span>{chip.name}</span>
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
       </div>
     </div>
   );

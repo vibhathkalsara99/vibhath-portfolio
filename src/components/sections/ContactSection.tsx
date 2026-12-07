@@ -172,11 +172,11 @@ export function ContactSection() {
         <LiquidCard interactive={false} className="p-4 sm:p-8">
           {/* Top Integrated Quick-Connect Header: Copy Email + Clickable Logo Links */}
           <div
-            className="mb-6 flex flex-col gap-3.5 border-b pb-5 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
+            className="mb-6 flex flex-col items-center gap-3.5 border-b pb-5 text-center sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:text-left"
             style={{ borderColor: "var(--cs-divider)" }}
           >
             {/* Copyable Email Chip */}
-            <div className="flex min-w-0 max-w-full items-center gap-2">
+            <div className="flex min-w-0 max-w-full items-center justify-center gap-2 sm:justify-start">
               <span
                 className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-accent animate-pulse"
                 aria-hidden="true"
@@ -211,7 +211,7 @@ export function ContactSection() {
             </div>
 
             {/* Direct Clickable Channel Logos */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start sm:gap-2.5">
               <a
                 href={`mailto:${profile.email}`}
                 aria-label="Send email"
@@ -427,8 +427,8 @@ export function ContactSection() {
             </div>
 
             {/* Status Feedback (left) + Submit Button (right) — static card height */}
-            <div className="flex min-h-[46px] flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div className="min-w-0 flex-1">
+            <div className="flex min-h-[46px] flex-col-reverse items-center gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="flex min-w-0 flex-1 justify-center sm:justify-start">
                 <AnimatePresence mode="wait">
                   {status === "success" || status === "error" ? (
                     <motion.div

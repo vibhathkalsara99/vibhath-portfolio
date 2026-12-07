@@ -16,9 +16,17 @@ const MAX_HOLD_MS = 2200;
 const LOAD_START_DELAY_MS = 500;
 const LOAD_DURATION_MS = 5600;
 const HOLD_AT_FULL_MS = 650;
+const GREETING_CYCLE_MS = 2500;
 const SCROLL_KEYS = ["ArrowDown", "PageDown", " ", "End", "Enter"];
 
 type IntroStage = "loading" | "welcome";
+
+function getTimeOfDayGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return "Good Morning";
+  if (hour >= 12 && hour < 17) return "Good Afternoon";
+  return "Good Evening";
+}
 
 const STATUS_SEQUENCE = [
   "Initializing",
@@ -100,6 +108,8 @@ function IntroCurtainScreen() {
   const [progress, setProgress] = useState(0);
   const [statusIdx, setStatusIdx] = useState(0);
   const [stage, setStage] = useState<IntroStage>("loading");
+  const [greetingIdx, setGreetingIdx] = useState(0);
+  const [timeGreeting, setTimeGreeting] = useState("Good Evening");
 
   const enterPortfolio = useCallback(() => {
     if (exitingRef.current) return;
@@ -159,6 +169,30 @@ function IntroCurtainScreen() {
   }, []);
 
   const activeStage: IntroStage = reduced ? "welcome" : stage;
+
+  // Dynamic smooth greeting cycle on Welcome screen: Hello. -> Welcome. -> Good Morning/Afternoon/Evening.
+  useEffect(() => {
+    if (activeStage !== "welcome") return;
+    const syncTimer = window.setTimeout(() => {
+      setTimeGreeting(getTimeOfDayGreeting());
+    }, 0);
+    if (reduced) {
+      return () => window.clearTimeout(syncTimer);
+    }
+
+    const interval = window.setInterval(() => {
+      setTimeGreeting(getTimeOfDayGreeting());
+      setGreetingIdx((prev) => (prev + 1) % 3);
+    }, GREETING_CYCLE_MS);
+
+    return () => {
+      window.clearTimeout(syncTimer);
+      window.clearInterval(interval);
+    };
+  }, [activeStage, reduced]);
+
+  const greetings = ["Hello", "Welcome", timeGreeting] as const;
+  const activeGreeting = greetings[greetingIdx];
 
   // Keyboard shortcuts: Enter, ArrowDown, PageDown, Space, Escape
   useEffect(() => {
@@ -301,6 +335,27 @@ function IntroCurtainScreen() {
                   >
                     {displayPct}%
                   </span>
+
+                  {/* Compact Smooth Loading Bar Below Percentage */}
+                  <div
+                    role="progressbar"
+                    aria-label="Loading progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={displayPct}
+                    className="mt-1 h-[3px] w-44 overflow-hidden rounded-full sm:w-52"
+                    style={{ backgroundColor: "rgba(148, 163, 184, 0.2)" }}
+                  >
+                    <span
+                      className="block h-full w-full origin-left rounded-full will-change-transform"
+                      style={{
+                        background:
+                          "linear-gradient(90deg, #FB923C 0%, #38BDF8 100%)",
+                        transform: `scaleX(${(progress / 100).toFixed(4)})`,
+                        boxShadow: "0 0 12px rgba(251, 146, 60, 0.55)",
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -345,20 +400,40 @@ function IntroCurtainScreen() {
                   delay: 0.16,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="space-y-3"
+                className="flex flex-col items-center space-y-3"
               >
-                <h1 className="font-heading text-5xl leading-none font-semibold tracking-[-0.03em] text-white sm:text-7xl">
-                  Hello<span style={{ color: "#FB923C" }}>.</span>
-                </h1>
+                <div className="relative flex min-h-[3.25rem] items-center justify-center sm:min-h-[4.75rem]">
+                  <AnimatePresence mode="wait">
+                    <motion.h1
+                      key={activeGreeting}
+                      initial={
+                        reduced
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: 14, filter: "blur(6px)" }
+                      }
+                      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                      exit={
+                        reduced
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: -14, filter: "blur(6px)" }
+                      }
+                      transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                      className="whitespace-nowrap font-heading text-4xl leading-none font-semibold tracking-[-0.03em] text-white sm:text-6xl md:text-7xl"
+                    >
+                      {activeGreeting}
+                      <span style={{ color: "#FB923C" }}>.</span>
+                    </motion.h1>
+                  </AnimatePresence>
+                </div>
                 <p
-                  className="text-sm leading-relaxed sm:text-lg"
+                  className="max-w-md text-sm leading-relaxed sm:max-w-xl sm:text-lg"
                   style={{ color: "#CBD5E1" }}
                 >
-                  Welcome to{" "}
+                  Explore{" "}
                   <strong className="font-semibold text-white">
                     {profile.firstName}&apos;s
                   </strong>{" "}
-                  developer workspace.
+                  developer portfolio.
                 </p>
               </motion.div>
 
