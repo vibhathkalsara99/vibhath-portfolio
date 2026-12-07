@@ -398,8 +398,8 @@ export function EducationSection() {
         </MotionReveal>
 
         <div className="flex justify-center">
-          <div className="liquid-glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-sans text-xs text-muted">
-            <span className="h-2 w-2 rounded-full bg-accent-secondary" />
+          <div className="liquid-glass inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-2xl px-4 py-2 text-center font-sans text-xs text-muted sm:rounded-full sm:py-1.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-accent-secondary" />
             <span className="font-semibold text-foreground">
               {educationRoad.start.year}
             </span>
@@ -431,18 +431,18 @@ export function EducationSection() {
         </ol>
 
         <div className="flex justify-center">
-          <div className="liquid-glass inline-flex items-center gap-3 rounded-full px-5 py-2.5 pl-3.5">
+          <div className="liquid-glass inline-flex max-w-full flex-wrap items-center justify-center gap-2.5 rounded-2xl px-4 py-2.5 text-center sm:rounded-full sm:px-5 sm:pl-3.5">
             <span
-              className="flex h-7 w-7 items-center justify-center rounded-full text-white"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
               style={{ background: "var(--cs-btn-primary)" }}
               aria-hidden="true"
             >
               <ArrowDown className="h-3.5 w-3.5" strokeWidth={2.5} />
             </span>
-            <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+            <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.14em] text-accent sm:text-xs">
               Next Target
             </span>
-            <span className="font-heading text-base font-semibold text-foreground">
+            <span className="font-heading text-sm font-semibold text-foreground sm:text-base">
               {educationRoad.next}
             </span>
           </div>
@@ -469,7 +469,7 @@ function MilestoneCard({ stop, state }: MilestoneCardProps) {
   return (
     <LiquidCard
       interactive={false}
-      className="flex w-full flex-col justify-between p-5 transition-all duration-300"
+      className="flex w-full flex-col justify-between p-4 transition-all duration-300 sm:p-5"
       style={{
         opacity: isCurrent ? 1 : state === "passed" ? 0.88 : 0.48,
         transform: isCurrent ? "translateY(-4px)" : "translateY(0px)",

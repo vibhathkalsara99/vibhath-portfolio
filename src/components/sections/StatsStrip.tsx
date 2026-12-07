@@ -14,17 +14,17 @@ export function StatsStrip() {
 
   return (
     <div id="stats" ref={containerRef} className="scroll-mt-24 pt-6 sm:pt-10">
-      <dl className="grid grid-cols-2 items-stretch gap-4 lg:grid-cols-4 lg:gap-5">
+      <dl className="grid grid-cols-2 items-stretch gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         {stats.map((stat, idx) => {
           const isRatioSuffix = Boolean(stat.suffix?.startsWith("/"));
           return (
             <MotionReveal key={stat.id} delay={idx * 0.06} className="h-full">
-              <LiquidCard className="flex h-full flex-col p-6 sm:p-7">
-                <dt className="font-sans text-xs font-medium leading-none uppercase tracking-[0.1em] text-muted">
+              <LiquidCard className="flex h-full flex-col p-4 sm:p-6 lg:p-7">
+                <dt className="font-sans text-[11px] font-medium leading-tight uppercase tracking-[0.08em] text-muted sm:text-xs sm:tracking-[0.1em]">
                   {stat.label}
                 </dt>
 
-                <dd className="mt-4 flex items-baseline whitespace-nowrap font-heading text-3xl leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums sm:text-4xl">
+                <dd className="mt-3 flex flex-wrap items-baseline whitespace-nowrap font-heading text-2xl leading-none font-semibold tracking-[-0.02em] text-foreground tabular-nums sm:mt-4 sm:text-3xl lg:text-4xl">
                   <CountUp
                     to={stat.value}
                     decimals={stat.decimals}
@@ -35,7 +35,7 @@ export function StatsStrip() {
                       className={cn(
                         idx % 2 === 0 ? "text-accent" : "text-accent-secondary",
                         isRatioSuffix &&
-                          "ml-1.5 font-sans text-base font-semibold sm:text-lg"
+                          "ml-1 font-sans text-xs font-semibold sm:ml-1.5 sm:text-base lg:text-lg"
                       )}
                     >
                       {stat.suffix}
@@ -43,7 +43,7 @@ export function StatsStrip() {
                   ) : null}
                 </dd>
 
-                <dd className="mt-4 font-sans text-xs leading-relaxed text-muted sm:text-[13px]">
+                <dd className="mt-3 font-sans text-[11px] leading-relaxed text-muted sm:mt-4 sm:text-[13px]">
                   {stat.note}
                 </dd>
               </LiquidCard>

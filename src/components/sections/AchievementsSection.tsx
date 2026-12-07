@@ -226,12 +226,12 @@ export function AchievementsSection() {
       {/* ==================== FILTER BAR + HORIZONTAL DECK CONTROLS ==================== */}
       <div
         data-bg-clear="soft"
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
       >
         <div
           role="tablist"
           aria-label="Filter achievements by tier"
-          className="flex flex-wrap items-center gap-2"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {TIER_FILTERS.filter((tier) => tier === "All" || counts[tier] > 0).map(
             (tier) => {
@@ -244,7 +244,7 @@ export function AchievementsSection() {
                   aria-selected={active}
                   onClick={() => setActiveFilter(tier)}
                   className={cn(
-                    "relative cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium transition-colors sm:text-[13px]",
+                    "relative shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium whitespace-nowrap transition-colors sm:text-[13px]",
                     active
                       ? "border-accent/50 text-foreground"
                       : "border-[var(--cs-glass-border)] bg-[var(--cs-glass-bg)] text-muted hover:text-foreground"
@@ -279,7 +279,7 @@ export function AchievementsSection() {
 
         {/* Left / Right Deck Navigation Buttons */}
         {deckItems.length > 0 ? (
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
             <button
               type="button"
               onClick={() => scrollDeck(-1)}
@@ -340,7 +340,7 @@ export function AchievementsSection() {
                       delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
+                    className="flex w-[calc(100vw-2.75rem)] max-w-[340px] shrink-0 snap-start sm:w-[410px] sm:max-w-none lg:w-[440px]"
                   >
                     <PodiumDeckCard
                       item={item}
@@ -393,7 +393,7 @@ function ChampionSpotlightCard({
   return (
     <LiquidCard
       interactive={false}
-      className="champion-spotlight-card overflow-hidden p-5 sm:p-7 lg:p-8"
+      className="champion-spotlight-card overflow-hidden p-4 sm:p-7 lg:p-8"
       style={{
         borderColor: "var(--cs-pill-border)",
         boxShadow:

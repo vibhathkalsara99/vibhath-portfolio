@@ -47,7 +47,7 @@ export function HeroSection() {
           {/* Display Name & Role */}
           <div className="space-y-3.5">
             <h1
-              className="hero-up font-heading text-5xl leading-[1.04] font-semibold tracking-[-0.028em] sm:text-6xl lg:text-[4.25rem]"
+              className="hero-up font-heading text-4xl leading-[1.06] font-semibold tracking-[-0.028em] sm:text-6xl lg:text-[4.25rem]"
               style={delayStyle(1)}
             >
               <span>{firstName}</span>{" "}
@@ -57,7 +57,7 @@ export function HeroSection() {
             </h1>
 
             <div className="hero-up space-y-1.5" style={delayStyle(2)}>
-              <p className="font-heading text-xl text-foreground sm:text-2xl">
+              <p className="font-heading text-lg text-foreground sm:text-2xl">
                 {hero.focus.trim() ? (
                   <>
                     <span className="text-accent">{hero.focus}</span>{" "}
@@ -82,15 +82,15 @@ export function HeroSection() {
             {hero.lead}
           </p>
 
-          {/* Single-Row Primary CTA, Resume Downloads & Social Links */}
+          {/* Primary CTA, Resume Downloads & Social Links */}
           <div
-            className="hero-up flex flex-wrap items-center gap-2.5 pt-2 lg:flex-nowrap"
+            className="hero-up flex flex-wrap items-center gap-2 pt-2 sm:gap-2.5 lg:flex-nowrap"
             style={delayStyle(4)}
           >
             <a
               href="#projects"
               onClick={(event) => handleNavClick(event, "projects")}
-              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.99]"
+              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-[13px] font-semibold text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.99] sm:py-3 sm:text-sm"
               style={{ background: "var(--cs-btn-primary)" }}
             >
               <span>View Projects</span>
@@ -104,10 +104,10 @@ export function HeroSection() {
               <a
                 href={profile.links.cv}
                 download
-                className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-3.5 py-3 text-sm font-medium text-foreground"
+                className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-3 py-2.5 text-[13px] font-medium text-foreground sm:gap-2 sm:px-3.5 sm:py-3 sm:text-sm"
               >
                 <Download
-                  className="h-4 w-4 text-accent"
+                  className="h-3.5 w-3.5 text-accent sm:h-4 sm:w-4"
                   aria-hidden="true"
                 />
                 <span>SE Resume</span>
@@ -118,10 +118,10 @@ export function HeroSection() {
               <a
                 href={profile.links.cvDevops}
                 download
-                className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-3.5 py-3 text-sm font-medium text-foreground"
+                className="liquid-glass liquid-glass-interactive inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl px-3 py-2.5 text-[13px] font-medium text-foreground sm:gap-2 sm:px-3.5 sm:py-3 sm:text-sm"
               >
                 <Download
-                  className="h-4 w-4 text-accent-secondary"
+                  className="h-3.5 w-3.5 text-accent-secondary sm:h-4 sm:w-4"
                   aria-hidden="true"
                 />
                 <span>DevOps Resume</span>
@@ -166,8 +166,12 @@ export function HeroSection() {
         >
           <div
             data-bg-clear="portrait"
-            className="relative flex w-full items-center justify-center lg:translate-x-8 xl:translate-x-12"
-            style={{ maxWidth: hero.photo.size ?? 560 }}
+            className="relative flex w-full max-w-[300px] items-center justify-center sm:max-w-[420px] lg:max-w-[var(--hero-photo-max)] lg:translate-x-8 xl:translate-x-12"
+            style={
+              {
+                "--hero-photo-max": `${hero.photo.size ?? 560}px`,
+              } as React.CSSProperties
+            }
           >
             <PortraitBinaryField />
 

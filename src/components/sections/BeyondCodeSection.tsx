@@ -281,11 +281,11 @@ export function BeyondCodeSection() {
       {/* View-Only Category Summary Pills + Play/Pause Control */}
       <div
         data-bg-clear="soft"
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
       >
         <div
           aria-label="Gallery categories"
-          className="flex flex-wrap items-center gap-2"
+          className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {GALLERY_FILTERS.filter(
             (cat) => cat === "All" || counts[cat] > 0
@@ -295,7 +295,7 @@ export function BeyondCodeSection() {
               <span
                 key={cat}
                 className={cn(
-                  "inline-flex items-center rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium select-none sm:text-[13px]",
+                  "inline-flex shrink-0 items-center rounded-full border px-3 py-1.5 font-sans text-xs font-medium whitespace-nowrap select-none sm:px-3.5 sm:text-[13px]",
                   isAll
                     ? "border-accent/50 text-foreground"
                     : "border-[var(--cs-glass-border)] bg-[var(--cs-glass-bg)] text-muted"
@@ -366,7 +366,7 @@ export function BeyondCodeSection() {
               key={`gallery-row-${rowIdx}`}
               onPointerDown={handlePointerDown(rowIdx)}
               className={cn(
-                "relative -mx-1 py-2.5 select-none",
+                "relative -mx-1 touch-pan-y py-2 select-none sm:py-2.5",
                 reduced
                   ? "no-scrollbar overflow-x-auto px-1"
                   : "cursor-grab overflow-hidden active:cursor-grabbing"
@@ -461,7 +461,7 @@ function GalleryMarqueeCard({
       onClick={onOpen}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`View photo: ${item.title}`}
-      className="gallery-hover-border group relative block aspect-[4/3] w-[316px] shrink-0 cursor-pointer overflow-hidden rounded-xl border p-0 text-left select-none transition-transform duration-300 ease-out hover:-translate-y-1 sm:w-[372px]"
+      className="gallery-hover-border group relative block aspect-[4/3] w-[264px] shrink-0 cursor-pointer overflow-hidden rounded-xl border p-0 text-left select-none transition-transform duration-300 ease-out hover:-translate-y-1 sm:w-[372px]"
       style={{
         borderColor: "var(--cs-glass-border)",
         backgroundColor: "var(--cs-control-bg)",
@@ -682,7 +682,7 @@ function GalleryPopupModal({
       {...swipe}
     >
       <div
-        className="liquid-glass modal-panel-enter relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl p-4 sm:p-6"
+        className="liquid-glass modal-panel-enter relative flex max-h-[90svh] w-full max-w-4xl flex-col overflow-y-auto rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Metadata & Close */}

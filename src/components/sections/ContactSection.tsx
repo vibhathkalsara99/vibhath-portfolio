@@ -169,23 +169,23 @@ export function ContactSection() {
       </MotionReveal>
 
       <MotionReveal className="mx-auto w-full max-w-3xl">
-        <LiquidCard interactive={false} className="p-6 sm:p-8">
+        <LiquidCard interactive={false} className="p-4 sm:p-8">
           {/* Top Integrated Quick-Connect Header: Copy Email + Clickable Logo Links */}
           <div
-            className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b pb-5"
+            className="mb-6 flex flex-col gap-3.5 border-b pb-5 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4"
             style={{ borderColor: "var(--cs-divider)" }}
           >
             {/* Copyable Email Chip */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex min-w-0 max-w-full items-center gap-2">
               <span
-                className="inline-flex h-2.5 w-2.5 rounded-full bg-accent animate-pulse"
+                className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-accent animate-pulse"
                 aria-hidden="true"
               />
               <button
                 type="button"
                 onClick={handleCopyEmail}
                 title="Copy email address"
-                className="group inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium text-foreground transition hover:border-accent/60 sm:text-sm"
+                className="group inline-flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 font-sans text-xs font-medium text-foreground transition hover:border-accent/60 sm:px-3.5 sm:text-sm"
                 style={{
                   borderColor: copied
                     ? "var(--cs-pill-border)"
@@ -196,14 +196,14 @@ export function ContactSection() {
                   color: copied ? "var(--cs-pill-text)" : undefined,
                 }}
               >
-                <span className="font-heading font-semibold">
+                <span className="truncate font-heading font-semibold">
                   {profile.email}
                 </span>
                 {copied ? (
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 ) : (
                   <Copy
-                    className="h-3.5 w-3.5 text-muted transition-colors group-hover:text-accent"
+                    className="h-3.5 w-3.5 shrink-0 text-muted transition-colors group-hover:text-accent"
                     aria-hidden="true"
                   />
                 )}
@@ -211,7 +211,7 @@ export function ContactSection() {
             </div>
 
             {/* Direct Clickable Channel Logos */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
               <a
                 href={`mailto:${profile.email}`}
                 aria-label="Send email"
@@ -491,7 +491,7 @@ export function ContactSection() {
               <button
                 type="submit"
                 disabled={status === "submitting"}
-                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 self-end rounded-xl px-6 py-3 font-sans text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70 sm:self-auto"
+                className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 font-sans text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
                 style={{ background: "var(--cs-btn-primary)" }}
               >
                 {status === "submitting" ? (

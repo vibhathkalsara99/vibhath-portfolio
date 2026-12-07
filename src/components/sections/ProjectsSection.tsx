@@ -236,10 +236,10 @@ export function ProjectsSection() {
         />
       </MotionReveal>
 
-      {/* Top Controls Bar: Centered Instruction + Top-Right Prev/Next Arrows */}
+      {/* Top Controls Bar: Centered Instruction + Top-Right Prev/Next Arrows (Desktop Deck) */}
       <div
         data-bg-clear="soft"
-        className="relative flex min-h-[36px] items-center justify-end px-1 lg:justify-center"
+        className="relative hidden min-h-[36px] items-center justify-center px-1 lg:flex"
       >
         <p className="hidden text-center font-sans text-xs font-medium text-muted/85 lg:block">
           <span>Use ← → keys</span>
@@ -803,7 +803,7 @@ function ExpandedProjectContent({
         {project.tech.map((chip) => (
           <span
             key={chip.name}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-sans text-xs font-medium text-foreground sm:text-[13px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 font-sans text-xs font-medium text-foreground sm:px-3 sm:py-1.5 sm:text-[13px]"
             style={{
               borderColor: "var(--cs-divider)",
               backgroundColor: "var(--cs-control-bg)",

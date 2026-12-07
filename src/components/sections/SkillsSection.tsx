@@ -325,7 +325,7 @@ export function SkillsSection() {
             <LiquidCard
               interactive={false}
               className={cn(
-                "rounded-full px-8 py-4 transition-colors duration-300 sm:px-10 sm:py-5",
+                "rounded-2xl px-6 py-4 transition-colors duration-300 sm:rounded-full sm:px-10 sm:py-5",
                 hoveredCol !== null && "border-accent/60"
               )}
             >
@@ -371,7 +371,7 @@ function SkillGroupCard({
   return (
     <LiquidCard
       className={cn(
-        "h-full p-5 sm:p-6",
+        "h-full p-4 sm:p-6",
         highlighted &&
         (tone === "copper"
           ? "border-accent/60"
@@ -412,15 +412,15 @@ function SkillGroupCard({
         </div>
 
         {/* 3-Column Icon-Above-Label Tile Grid */}
-        <ul className="grid grid-cols-3 gap-x-3 gap-y-4 pt-1">
+        <ul className="grid grid-cols-3 gap-x-2 gap-y-3.5 pt-1 sm:gap-x-3 sm:gap-y-4">
           {group.items.map((item) => (
             <li
               key={item.name}
-              className="group/tile flex flex-col items-center gap-2 text-center"
+              className="group/tile flex flex-col items-center gap-1.5 text-center sm:gap-2"
             >
               <span
                 className={cn(
-                  "flex h-12 w-12 items-center justify-center rounded-xl border transition-all duration-200 group-hover/tile:-translate-y-0.5 group-hover/tile:border-accent/55",
+                  "flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-200 group-hover/tile:-translate-y-0.5 group-hover/tile:border-accent/55 sm:h-12 sm:w-12",
                   tone === "copper"
                     ? "text-accent group-hover/tile:text-foreground"
                     : "text-accent-secondary group-hover/tile:text-foreground"

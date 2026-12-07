@@ -116,12 +116,12 @@ export function CertificationsSection() {
       {/* Filter Bar + Shelf Navigation Arrows */}
       <div
         data-bg-clear="soft"
-        className="flex flex-wrap items-center justify-between gap-3"
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
       >
         <div
           role="tablist"
           aria-label="Filter certifications by category"
-          className="flex flex-wrap items-center gap-2"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           {CERT_FILTERS.filter(
             (cat) => cat === "All" || counts[cat] > 0
@@ -135,7 +135,7 @@ export function CertificationsSection() {
                 aria-selected={active}
                 onClick={() => setActiveCategory(cat)}
                 className={cn(
-                  "relative cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium transition-colors sm:text-[13px]",
+                  "relative shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-sans text-xs font-medium whitespace-nowrap transition-colors sm:text-[13px]",
                   active
                     ? "border-accent/50 text-foreground"
                     : "border-[var(--cs-glass-border)] bg-[var(--cs-glass-bg)] text-muted hover:text-foreground"
@@ -168,7 +168,7 @@ export function CertificationsSection() {
         </div>
 
         {/* Carousel Prev / Next Controls */}
-        <div className="flex items-center gap-2">
+        <div className="hidden items-center gap-2 sm:flex">
           <button
             type="button"
             onClick={() => scrollShelf(-1)}
@@ -225,7 +225,7 @@ export function CertificationsSection() {
                   delay: reduced ? 0 : Math.min(idx * 0.025, 0.08),
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="flex w-[330px] shrink-0 snap-start sm:w-[410px] lg:w-[440px]"
+                className="flex w-[calc(100vw-2.75rem)] max-w-[340px] shrink-0 snap-start sm:w-[410px] sm:max-w-none lg:w-[440px]"
               >
                 <CertificationCard
                   cert={cert}
@@ -496,7 +496,7 @@ function CertificateModal({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className="liquid-glass modal-panel-enter relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl p-4 sm:p-6"
+        className="liquid-glass modal-panel-enter relative flex max-h-[90svh] w-full max-w-5xl flex-col overflow-y-auto rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Modal Top Bar */}
@@ -577,7 +577,7 @@ function CertificateModal({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
               {cert.verificationCode ? (
                 <button
                   type="button"
@@ -587,7 +587,7 @@ function CertificateModal({
                       ? "Verification code copied"
                       : `Copy verification code ${cert.verificationCode}`
                   }
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 font-sans text-xs font-medium text-foreground transition hover:border-accent sm:text-[13px]"
+                  className="inline-flex max-w-full shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 font-sans text-xs font-medium text-foreground transition hover:border-accent sm:gap-2 sm:px-3.5 sm:py-2.5 sm:text-[13px]"
                   style={{
                     borderColor: "var(--cs-glass-border)",
                     backgroundColor: "var(--cs-control-bg)",
@@ -679,7 +679,7 @@ function BadgeModal({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
-        className="liquid-glass modal-panel-enter relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-xl p-5 sm:p-6"
+        className="liquid-glass modal-panel-enter relative flex max-h-[90svh] w-full max-w-md flex-col overflow-y-auto rounded-xl p-4 sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Top Bar */}
