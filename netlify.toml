@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+
+[build.environment]
+  # Omit intentionally public env vars (site URL & public sender/recipient emails)
+  # while keeping RESEND_API_KEY actively protected by Netlify secrets scanning.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SITE_URL,CONTACT_TO_EMAIL,CONTACT_FROM_EMAIL"
+
