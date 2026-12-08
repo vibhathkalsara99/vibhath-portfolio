@@ -105,10 +105,13 @@ export async function POST(request: NextRequest) {
 
   const { name, email, subject, message } = parsed.data;
 
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const toEmail = process.env.CONTACT_TO_EMAIL?.trim() || profile.email;
+  const cleanEnv = (value?: string) =>
+    value?.trim().replace(/^["']|["']$/g, "").trim();
+
+  const apiKey = cleanEnv(process.env.RESEND_API_KEY);
+  const toEmail = cleanEnv(process.env.CONTACT_TO_EMAIL) || profile.email;
   const fromEmail =
-    process.env.CONTACT_FROM_EMAIL?.trim() ||
+    cleanEnv(process.env.CONTACT_FROM_EMAIL) ||
     `${profile.brand} Portfolio <onboarding@resend.dev>`;
 
   if (!apiKey) {

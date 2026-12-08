@@ -195,6 +195,7 @@ export function HeroSection() {
                 alt={hero.photo.alt}
                 width={hero.photo.width}
                 height={hero.photo.height}
+                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 440px, 700px"
                 priority
                 draggable={false}
                 className="relative z-10 h-auto w-full object-contain select-none"

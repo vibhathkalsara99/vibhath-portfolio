@@ -145,7 +145,8 @@ export function Lightbox({
               alt={active.alt}
               width={1920}
               height={1200}
-              unoptimized
+              sizes="96vw"
+              quality={85}
               draggable={false}
               className="h-auto w-full object-contain select-none"
             />
@@ -214,7 +215,8 @@ export function Lightbox({
               alt={active.alt}
               width={1920}
               height={1200}
-              unoptimized
+              sizes="(max-width: 1280px) 92vw, 1120px"
+              quality={85}
               draggable={false}
               className="max-h-[82vh] w-auto max-w-full object-contain select-none"
             />

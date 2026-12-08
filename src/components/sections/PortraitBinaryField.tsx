@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
+import { useIntro } from "@/components/providers/IntroProvider";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 const CELL_X = 22;
@@ -41,7 +42,9 @@ export function PortraitBinaryField() {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
+  const { introOpen, introLeaving } = useIntro();
   const reduced = useReducedMotion();
+  const pausedForIntro = introOpen && !introLeaving;
 
   const isDark = resolvedTheme !== "light";
   const isDarkRef = React.useRef(isDark);
@@ -53,6 +56,9 @@ export function PortraitBinaryField() {
   }, [isDark]);
 
   React.useEffect(() => {
+    // Pause portrait binary canvas completely while the opaque Intro curtain is covering the screen
+    if (pausedForIntro) return;
+
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
@@ -130,10 +136,6 @@ export function PortraitBinaryField() {
     const draw = (now: number) => {
       rafId = 0;
       if (isMobile && !reduced) {
-        if (document.querySelector('[data-intro-curtain="open"]')) {
-          if (visible) rafId = requestAnimationFrame(draw);
-          return;
-        }
         if (now - lastDrawTime < 42) {
           if (visible) rafId = requestAnimationFrame(draw);
           return;
@@ -247,7 +249,7 @@ export function PortraitBinaryField() {
       io.disconnect();
       ro.disconnect();
     };
-  }, [reduced]);
+  }, [reduced, pausedForIntro]);
 
   return (
     <div

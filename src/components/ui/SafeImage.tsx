@@ -16,6 +16,9 @@ export function SafeImage({
   src,
   alt,
   fallback,
+  sizes = "(max-width: 640px) 92vw, (max-width: 1024px) 50vw, 44vw",
+  quality = 80,
+  unoptimized,
   ...props
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
@@ -24,11 +27,15 @@ export function SafeImage({
     return <>{fallback}</>;
   }
 
+  const isSvg = src.toLowerCase().endsWith(".svg");
+
   return (
     <Image
       src={src}
       alt={alt}
-      unoptimized
+      sizes={sizes}
+      quality={quality}
+      unoptimized={unoptimized ?? isSvg}
       onError={() => setFailedSrc(src)}
       {...props}
     />

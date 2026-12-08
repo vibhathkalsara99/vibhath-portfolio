@@ -4,6 +4,7 @@ import { AmbientBackground } from "@/components/layout/AmbientBackground";
 import { CustomScrollbar } from "@/components/layout/CustomScrollbar";
 import { Footer } from "@/components/layout/Footer";
 import { IntroOverlay } from "@/components/layout/IntroOverlay";
+import { MediaGuard } from "@/components/layout/MediaGuard";
 import { Navbar } from "@/components/layout/Navbar";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
@@ -94,6 +95,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <IntroProvider>
             <SmoothScroll />
+            <MediaGuard />
             <AmbientBackground />
             <IntroOverlay />
             <Navbar />

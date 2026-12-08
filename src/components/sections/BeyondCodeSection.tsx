@@ -500,8 +500,9 @@ function GalleryMarqueeCard({
         <SmartCropImage
           src={item.src}
           alt={item.alt ?? item.title}
-          width={1200}
-          height={900}
+          width={760}
+          height={570}
+          sizes="(max-width: 640px) 264px, 372px"
           focus={item.focus}
           className="block h-full w-full object-cover transition-transform duration-500 ease-out select-none group-hover:scale-[1.05]"
           fallback={<GalleryPhotoFallback item={item} index={index} />}
@@ -558,6 +559,7 @@ function SmartCropImage({
   alt,
   width,
   height,
+  sizes,
   focus,
   className,
   fallback,
@@ -566,6 +568,7 @@ function SmartCropImage({
   alt: string;
   width: number;
   height: number;
+  sizes?: string;
   focus?: string;
   className?: string;
   fallback: React.ReactNode;
@@ -592,6 +595,7 @@ function SmartCropImage({
       alt={alt}
       width={width}
       height={height}
+      sizes={sizes}
       onLoad={handleLoad}
       className={className}
       style={objectPosition ? { objectPosition } : undefined}

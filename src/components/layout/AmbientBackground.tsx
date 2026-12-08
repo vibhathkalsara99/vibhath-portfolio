@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
+import { useIntro } from "@/components/providers/IntroProvider";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 interface HaloNode {
@@ -70,10 +71,12 @@ const LIGHT_PALETTE = {
 export function AmbientBackground() {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const { resolvedTheme } = useTheme();
+  const { introOpen, introLeaving } = useIntro();
   const reduced = useReducedMotion();
   const isDark = resolvedTheme !== "light";
   const isDarkRef = React.useRef(isDark);
   const redrawRef = React.useRef<(() => void) | null>(null);
+  const pausedForIntro = introOpen && !introLeaving;
 
   React.useLayoutEffect(() => {
     isDarkRef.current = isDark;
@@ -81,6 +84,9 @@ export function AmbientBackground() {
   }, [isDark]);
 
   React.useEffect(() => {
+    // Do not run any background canvas loop while the opaque Intro curtain covers the viewport
+    if (pausedForIntro) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -221,13 +227,8 @@ export function AmbientBackground() {
       rafId = 0;
       if (document.hidden) return;
 
-      // On mobile (< 768px), skip drawing while the opaque intro curtain covers the screen,
-      // and throttle to ~28fps so background motion stays smooth without starving touch scrolling.
+      // On mobile (< 768px), throttle to ~28fps so background motion stays smooth without starving touch scrolling.
       if (isMobile && !reduced) {
-        if (document.querySelector('[data-intro-curtain="open"]')) {
-          rafId = requestAnimationFrame(draw);
-          return;
-        }
         if (now - lastDrawTime < 34) {
           rafId = requestAnimationFrame(draw);
           return;
@@ -403,6 +404,7 @@ export function AmbientBackground() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (isMobile) return;
       pointer.tx = event.clientX;
       pointer.ty = event.clientY;
       pointer.active = true;
@@ -413,7 +415,7 @@ export function AmbientBackground() {
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (reduced) return;
+      if (reduced || isMobile) return;
       if (waves.length < 4) {
         waves.push({ x: event.clientX, y: event.clientY, r: 8, life: 1 });
       }
@@ -482,7 +484,7 @@ export function AmbientBackground() {
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [reduced]);
+  }, [reduced, pausedForIntro]);
 
   return (
     <div
