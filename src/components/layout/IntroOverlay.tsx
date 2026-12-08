@@ -104,8 +104,10 @@ function IntroCurtainScreen() {
   const reduced = useReducedMotion();
   const exitingRef = useRef(false);
   const touchStartYRef = useRef<number | null>(null);
+  const wordmarkFillRef = useRef<HTMLSpanElement>(null);
+  const progressBarRef = useRef<HTMLSpanElement>(null);
 
-  const [progress, setProgress] = useState(0);
+  const [displayPct, setDisplayPct] = useState(0);
   const [statusIdx, setStatusIdx] = useState(0);
   const [stage, setStage] = useState<IntroStage>("loading");
   const [greetingIdx, setGreetingIdx] = useState(0);
@@ -135,13 +137,34 @@ function IntroCurtainScreen() {
 
     const startTimer = window.setTimeout(() => {
       const startTime = performance.now();
+      let lastPct = -1;
+      let lastStatus = -1;
 
       const tick = (now: number) => {
         const raw = Math.min(1, (now - startTime) / LOAD_DURATION_MS);
         // Gentle blend of linear + subtle ease-out so the bar moves steadily across all 4 phrases
         const barFraction = raw * 0.72 + (1 - Math.pow(1 - raw, 2)) * 0.28;
-        setProgress(barFraction * 100);
-        setStatusIdx(getStatusIndex(raw));
+        const pct = barFraction * 100;
+
+        // Drive 60fps clipPath & progress bar via direct DOM refs (avoids 60fps React re-renders)
+        if (wordmarkFillRef.current) {
+          wordmarkFillRef.current.style.clipPath = `inset(${(100 - pct).toFixed(2)}% 0 0 0)`;
+        }
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = `scaleX(${barFraction.toFixed(4)})`;
+        }
+
+        const rounded = Math.round(pct);
+        if (rounded !== lastPct) {
+          lastPct = rounded;
+          setDisplayPct(rounded);
+        }
+
+        const nextStatus = getStatusIndex(raw);
+        if (nextStatus !== lastStatus) {
+          lastStatus = nextStatus;
+          setStatusIdx(nextStatus);
+        }
 
         if (raw < 1) {
           rafId = requestAnimationFrame(tick);
@@ -212,7 +235,6 @@ function IntroCurtainScreen() {
   }, [activeStage, enterPortfolio, introLeaving]);
 
   const statusText = STATUS_SEQUENCE[statusIdx];
-  const displayPct = Math.round(progress);
 
   return (
     <div
@@ -287,9 +309,10 @@ function IntroCurtainScreen() {
                     Vibhath.Dev
                   </span>
                   <span
+                    ref={wordmarkFillRef}
                     className="absolute inset-0 will-change-[clip-path]"
                     style={{
-                      clipPath: `inset(${(100 - progress).toFixed(2)}% 0 0 0)`,
+                      clipPath: "inset(100% 0 0 0)",
                       filter: "drop-shadow(0 0 24px rgba(251, 146, 60, 0.24))",
                     }}
                   >
@@ -347,11 +370,12 @@ function IntroCurtainScreen() {
                     style={{ backgroundColor: "rgba(148, 163, 184, 0.2)" }}
                   >
                     <span
+                      ref={progressBarRef}
                       className="block h-full w-full origin-left rounded-full will-change-transform"
                       style={{
                         background:
                           "linear-gradient(90deg, #FB923C 0%, #38BDF8 100%)",
-                        transform: `scaleX(${(progress / 100).toFixed(4)})`,
+                        transform: "scaleX(0)",
                         boxShadow: "0 0 12px rgba(251, 146, 60, 0.55)",
                       }}
                     />

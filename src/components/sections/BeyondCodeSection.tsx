@@ -67,6 +67,7 @@ export function BeyondCodeSection() {
 
   // Row 0 moves LEFT (+offset), Row 1 moves RIGHT (-offset) at the exact same pace
   const offsetsRef = React.useRef<[number, number]>([0, ROW_STAGGER_PX]);
+  const loopWidthsRef = React.useRef<[number, number]>([0, 0]);
   const velocityScaleRef = React.useRef(1); // smooth inertia coasting (1 -> 0 on hover/pause)
   const hoveredRef = React.useRef(false);
   const pausedRef = React.useRef(false);
@@ -112,19 +113,32 @@ export function BeyondCodeSection() {
     popupOpenRef.current = popupIndex !== null;
   }, [popupIndex]);
 
-  // Initialize staggered marquee offsets on mount
+  // Cache loop widths via ResizeObserver so the 60fps rAF marquee loop never triggers layout reads
   React.useEffect(() => {
+    const measure = () => {
+      for (let r = 0; r < 2; r += 1) {
+        const setEl = firstSetRefs.current[r];
+        loopWidthsRef.current[r] = setEl ? setEl.offsetWidth + CARD_GAP : 0;
+      }
+    };
+
     offsetsRef.current = [0, ROW_STAGGER_PX];
+    measure();
+
     for (let r = 0; r < 2; r += 1) {
       const trackEl = trackRefs.current[r];
-      const setEl = firstSetRefs.current[r];
       if (!trackEl) continue;
-      const loopWidth = (setEl?.offsetWidth ?? 0) + CARD_GAP;
+      const loopWidth = loopWidthsRef.current[r];
       const initial =
         loopWidth > CARD_GAP ? wrapOffset(offsetsRef.current[r], loopWidth) : 0;
       offsetsRef.current[r] = initial;
       trackEl.style.transform = `translate3d(-${initial.toFixed(2)}px, 0, 0)`;
     }
+
+    const ro = new ResizeObserver(measure);
+    if (firstSetRefs.current[0]) ro.observe(firstSetRefs.current[0]);
+    if (firstSetRefs.current[1]) ro.observe(firstSetRefs.current[1]);
+    return () => ro.disconnect();
   }, []);
 
   // Continuous 60fps dual-row opposite-direction marquee with smooth inertia coasting
@@ -159,10 +173,9 @@ export function BeyondCodeSection() {
         for (let r = 0; r < 2; r += 1) {
           if (dragRowRef.current === r) continue;
           const trackEl = trackRefs.current[r];
-          const setEl = firstSetRefs.current[r];
-          if (!trackEl || !setEl) continue;
+          if (!trackEl) continue;
 
-          const loopWidth = setEl.offsetWidth + CARD_GAP;
+          const loopWidth = loopWidthsRef.current[r];
           if (loopWidth <= CARD_GAP) continue;
 
           // Row 0: +delta (cards glide LEFT) | Row 1: -delta (cards glide RIGHT)
@@ -374,18 +387,8 @@ export function BeyondCodeSection() {
                 "relative -mx-1 touch-pan-y py-2 select-none sm:py-2.5",
                 reduced
                   ? "no-scrollbar overflow-x-auto px-1"
-                  : "cursor-grab overflow-hidden active:cursor-grabbing"
+                  : "beyond-marquee-mask cursor-grab overflow-hidden active:cursor-grabbing"
               )}
-              style={
-                reduced
-                  ? undefined
-                  : {
-                    maskImage:
-                      "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
-                    WebkitMaskImage:
-                      "linear-gradient(to right, transparent 0%, black 4%, black 96%, transparent 100%)",
-                  }
-              }
             >
               <div
                 ref={(el) => {
@@ -415,7 +418,12 @@ export function BeyondCodeSection() {
                   <div
                     key={`row-${rowIdx}-clone-set-${copyIdx}`}
                     aria-hidden="true"
-                    className="flex shrink-0 items-stretch gap-4"
+                    className={cn(
+                      "shrink-0 items-stretch gap-4",
+                      copyIdx > 0 && items.length >= 4
+                        ? "hidden sm:flex"
+                        : "flex"
+                    )}
                   >
                     {items.map(({ item, filteredIndex }) => (
                       <GalleryMarqueeCard
@@ -481,7 +489,7 @@ function GalleryMarqueeCard({
       onClick={onOpen}
       onContextMenu={(e) => e.preventDefault()}
       aria-label={`View photo: ${item.title}`}
-      className="gallery-hover-border group pointer-events-none relative block aspect-[4/3] w-[264px] shrink-0 overflow-hidden rounded-xl border p-0 text-left select-none transition-transform duration-300 ease-out sm:pointer-events-auto sm:w-[372px] sm:cursor-pointer sm:hover:-translate-y-1"
+      className="gallery-hover-border group pointer-events-none relative block aspect-[4/3] w-[264px] shrink-0 overflow-hidden rounded-xl border p-0 text-left select-none [contain:layout_style_paint] transition-transform duration-300 ease-out sm:pointer-events-auto sm:w-[372px] sm:cursor-pointer sm:hover:-translate-y-1"
       style={{
         borderColor: "var(--cs-glass-border)",
         backgroundColor: "var(--cs-control-bg)",
@@ -500,12 +508,12 @@ function GalleryMarqueeCard({
         />
       </div>
 
-      {/* Top Overlay: Category Pill + Year Badge */}
+      {/* Top Overlay: Category Pill + Year Badge (no mobile GPU backdrop-blur per card) */}
       <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-2">
-        <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 font-sans text-[11px] font-medium text-white backdrop-blur-md">
+        <span className="rounded-full border border-white/20 bg-black/72 px-2.5 py-0.5 font-sans text-[11px] font-medium text-white sm:bg-black/55 sm:backdrop-blur-md">
           {item.category}
         </span>
-        <span className="rounded-full border border-white/20 bg-black/55 px-2 py-0.5 font-sans text-[11px] font-semibold text-white/95 tabular-nums backdrop-blur-md">
+        <span className="rounded-full border border-white/20 bg-black/72 px-2 py-0.5 font-sans text-[11px] font-semibold text-white/95 tabular-nums sm:bg-black/55 sm:backdrop-blur-md">
           {item.year}
         </span>
       </div>
@@ -523,8 +531,8 @@ function GalleryMarqueeCard({
         </div>
       </div>
 
-      {/* Photo-First Frosted Caption Drawer (slides up seamlessly on hover/focus) */}
-      <div className="pointer-events-none absolute -inset-x-px -bottom-px z-20 translate-y-[102%] border-t border-white/10 bg-black/80 px-3.5 py-3 opacity-0 backdrop-blur-md transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+      {/* Photo-First Frosted Caption Drawer (desktop sm+ hover only) */}
+      <div className="pointer-events-none absolute -inset-x-px -bottom-px z-20 hidden translate-y-[102%] border-t border-white/10 bg-black/80 px-3.5 py-3 opacity-0 backdrop-blur-md transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 sm:block">
         <div className="flex items-center justify-between gap-2">
           <h3 className="truncate font-heading text-sm font-semibold text-white sm:text-[15px]">
             {item.title}

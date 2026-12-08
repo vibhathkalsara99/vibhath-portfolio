@@ -62,6 +62,7 @@ export function PortraitBinaryField() {
 
     let rafId = 0;
     let visible = true;
+    let isMobile = window.innerWidth < 768;
     let width = 0;
     let height = 0;
     let cols = 0;
@@ -70,13 +71,15 @@ export function PortraitBinaryField() {
     let cellMask: Float32Array = new Float32Array(0);
     let streams: ColumnStream[] = [];
     let lastTime = performance.now();
+    let lastDrawTime = 0;
     let flipAccum = 0;
 
     const seed = () => {
+      isMobile = window.innerWidth < 768;
       const rect = wrap.getBoundingClientRect();
       width = Math.max(240, Math.round(rect.width));
       height = Math.max(240, Math.round(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
@@ -126,10 +129,22 @@ export function PortraitBinaryField() {
 
     const draw = (now: number) => {
       rafId = 0;
+      if (isMobile && !reduced) {
+        if (document.querySelector('[data-intro-curtain="open"]')) {
+          if (visible) rafId = requestAnimationFrame(draw);
+          return;
+        }
+        if (now - lastDrawTime < 42) {
+          if (visible) rafId = requestAnimationFrame(draw);
+          return;
+        }
+        lastDrawTime = now;
+      }
+
       const palette = isDarkRef.current
         ? DARK_BINARY_PALETTE
         : LIGHT_BINARY_PALETTE;
-      const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
+      const dt = Math.min(0.06, Math.max(0.008, (now - lastTime) / 1000));
       lastTime = now;
 
       ctx.clearRect(0, 0, width, height);

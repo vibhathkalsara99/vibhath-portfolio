@@ -89,6 +89,8 @@ export function AmbientBackground() {
     let rafId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
+    let isMobile = width < 768;
+    let lastDrawTime = 0;
     let nodes: HaloNode[] = [];
     let clearZones: ClearZone[] = [];
     let zonesDirty = true;
@@ -151,27 +153,29 @@ export function AmbientBackground() {
     const seed = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMobile = width < 768;
+      // On mobile (< 768px), cap DPR to 1 and node count to 22 to eliminate GPU fill-rate & O(n²) lag
+      const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const count = Math.max(
-        46,
-        Math.min(125, Math.floor((width * height) / 11500))
-      );
+      const count = isMobile
+        ? 22
+        : Math.max(46, Math.min(125, Math.floor((width * height) / 11500)));
 
       nodes = Array.from({ length: count }, (_, i) => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.42,
-        vy: (Math.random() - 0.5) * 0.42,
+        vx: (Math.random() - 0.5) * (isMobile ? 0.32 : 0.42),
+        vy: (Math.random() - 0.5) * (isMobile ? 0.32 : 0.42),
         r: 1.4 + Math.random() * 1.3,
         copper: i % 2 === 0,
       }));
 
-      zonesDirty = true;
+      zonesDirty = !isMobile;
+      if (isMobile) clearZones = [];
     };
 
     const punchOutContentZones = () => {
@@ -213,12 +217,28 @@ export function AmbientBackground() {
       ctx.restore();
     };
 
-    const draw = () => {
+    const draw = (now = performance.now()) => {
       rafId = 0;
       if (document.hidden) return;
+
+      // On mobile (< 768px), skip drawing while the opaque intro curtain covers the screen,
+      // and throttle to ~28fps so background motion stays smooth without starving touch scrolling.
+      if (isMobile && !reduced) {
+        if (document.querySelector('[data-intro-curtain="open"]')) {
+          rafId = requestAnimationFrame(draw);
+          return;
+        }
+        if (now - lastDrawTime < 34) {
+          rafId = requestAnimationFrame(draw);
+          return;
+        }
+        lastDrawTime = now;
+      }
+
       const palette = isDarkRef.current ? DARK_PALETTE : LIGHT_PALETTE;
 
-      if (zonesDirty) {
+      // Avoid expensive scroll-triggered DOM layout reads & shadowBlur punch-outs on mobile
+      if (!isMobile && zonesDirty) {
         collectClearZones();
       }
 
@@ -359,8 +379,11 @@ export function AmbientBackground() {
         ctx.fill();
       }
 
-      // Softly clear the web strictly behind cards, text blocks, and the Hero portrait
-      punchOutContentZones();
+      // Softly clear the web strictly behind cards, text blocks, and the Hero portrait (desktop only;
+      // mobile skips software shadowBlur punch-out to keep touch scrolling at full speed)
+      if (!isMobile) {
+        punchOutContentZones();
+      }
 
       if (!reduced) {
         rafId = requestAnimationFrame(draw);
@@ -374,6 +397,7 @@ export function AmbientBackground() {
     };
 
     const markDirty = () => {
+      if (isMobile) return;
       zonesDirty = true;
       if (reduced) draw();
     };
@@ -396,6 +420,14 @@ export function AmbientBackground() {
     };
 
     const onResize = () => {
+      // Ignore mobile browser URL-bar show/hide height shifts so scrolling never re-seeds the canvas
+      if (
+        isMobile &&
+        Math.abs(window.innerWidth - width) < 2 &&
+        Math.abs(window.innerHeight - height) < 140
+      ) {
+        return;
+      }
       seed();
       if (reduced) draw();
     };

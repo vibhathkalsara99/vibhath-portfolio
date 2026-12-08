@@ -833,3 +833,51 @@
     opacity: 0;
   }
 }
+
+/* ==================== DESKTOP-ONLY GALLERY EDGE MASK (sm+) ==================== */
+@media (min-width: 640px) {
+  .beyond-marquee-mask {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 4%,
+      black 96%,
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 4%,
+      black 96%,
+      transparent 100%
+    );
+  }
+}
+
+/* ==================== MOBILE-ONLY GPU PERFORMANCE TUNING (< 768px) ==================== */
+/* Desktop (>= 768px) liquid glass, blur, and orb animations remain 100% untouched. */
+@media (max-width: 767px) {
+  .liquid-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: rgba(255, 255, 255, 0.94);
+  }
+
+  .dark .liquid-glass {
+    background-color: rgba(15, 23, 33, 0.9);
+  }
+
+  /* Keep subtle lightweight glass blur on the single sticky top navbar only */
+  header .liquid-glass {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* Stop re-rasterizing giant blur-3xl orbs on mobile GPUs every frame */
+  .animate-orb-a,
+  .animate-orb-b,
+  .animate-orb-c,
+  .champion-aura-orb {
+    animation: none;
+  }
+}

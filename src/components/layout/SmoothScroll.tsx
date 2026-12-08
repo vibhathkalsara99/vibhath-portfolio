@@ -10,6 +10,13 @@ export function SmoothScroll() {
   useEffect(() => {
     if (reduced) return;
 
+    // On mobile / coarse-pointer touch devices, use native hardware-accelerated
+    // scrolling instead of running a continuous JS Lenis rAF loop.
+    const isTouchOrMobile =
+      window.innerWidth < 1024 ||
+      window.matchMedia("(pointer: coarse)").matches;
+    if (isTouchOrMobile) return;
+
     const lenis = new Lenis({
       duration: 1.05,
       smoothWheel: true,

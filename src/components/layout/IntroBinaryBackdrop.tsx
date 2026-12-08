@@ -35,42 +35,49 @@ export function IntroBinaryBackdrop() {
     let rafId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
+    let isMobile = width < 768;
+    let cellX = CELL_X;
+    let cellY = CELL_Y;
     let cols = 0;
     let rows = 0;
     let bits: Uint8Array = new Uint8Array(0);
     let cellMask: Float32Array = new Float32Array(0);
     let streams: CurtainStream[] = [];
     let lastTime = performance.now();
+    let lastDrawTime = 0;
     let flipAccum = 0;
 
     const seed = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      isMobile = width < 768;
+      cellX = isMobile ? 36 : CELL_X;
+      cellY = isMobile ? 36 : CELL_Y;
+      const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
 
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      cols = Math.max(12, Math.ceil(width / CELL_X));
-      rows = Math.max(10, Math.ceil(height / CELL_Y));
+      cols = Math.max(10, Math.ceil(width / cellX));
+      rows = Math.max(10, Math.ceil(height / cellY));
       bits = new Uint8Array(cols * rows);
       cellMask = new Float32Array(cols * rows);
 
-      const offsetX = (width - (cols - 1) * CELL_X) * 0.5;
-      const offsetY = (height - (rows - 1) * CELL_Y) * 0.5;
+      const offsetX = (width - (cols - 1) * cellX) * 0.5;
+      const offsetY = (height - (rows - 1) * cellY) * 0.5;
       const cx = width * 0.5;
       const cy = height * 0.5;
       const rx = Math.max(240, width * 0.48);
       const ry = Math.max(200, height * 0.46);
 
       for (let r = 0; r < rows; r += 1) {
-        const y = offsetY + r * CELL_Y;
+        const y = offsetY + r * cellY;
         for (let c = 0; c < cols; c += 1) {
           const idx = r * cols + c;
           bits[idx] = Math.random() > 0.5 ? 1 : 0;
 
-          const x = offsetX + c * CELL_X;
+          const x = offsetX + c * cellX;
           const d = Math.hypot((x - cx) / rx, (y - cy) / ry);
 
           // Gently dim the focal center behind the headline/loader and feather smoothly at outer edges
@@ -90,7 +97,13 @@ export function IntroBinaryBackdrop() {
 
     const draw = (now: number) => {
       rafId = 0;
-      const dt = Math.min(0.05, Math.max(0.008, (now - lastTime) / 1000));
+      if (isMobile && !reduced && now - lastDrawTime < 40) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+      lastDrawTime = now;
+
+      const dt = Math.min(0.06, Math.max(0.008, (now - lastTime) / 1000));
       lastTime = now;
 
       ctx.clearRect(0, 0, width, height);
@@ -110,8 +123,8 @@ export function IntroBinaryBackdrop() {
         }
       }
 
-      const offsetX = (width - (cols - 1) * CELL_X) * 0.5;
-      const offsetY = (height - (rows - 1) * CELL_Y) * 0.5;
+      const offsetX = (width - (cols - 1) * cellX) * 0.5;
+      const offsetY = (height - (rows - 1) * cellY) * 0.5;
 
       for (let c = 0; c < cols; c += 1) {
         const stream = streams[c];
@@ -123,7 +136,7 @@ export function IntroBinaryBackdrop() {
           }
         }
 
-        const x = offsetX + c * CELL_X;
+        const x = offsetX + c * cellX;
         const rgb = stream.tone === "copper" ? "251, 146, 60" : "56, 189, 248";
 
         for (let r = 0; r < rows; r += 1) {
@@ -131,7 +144,7 @@ export function IntroBinaryBackdrop() {
           const mask = cellMask[idx];
           if (mask <= 0.02) continue;
 
-          const y = offsetY + r * CELL_Y;
+          const y = offsetY + r * cellY;
           const dist = stream.head - r;
           const bit = bits[idx] === 1 ? "1" : "0";
 
