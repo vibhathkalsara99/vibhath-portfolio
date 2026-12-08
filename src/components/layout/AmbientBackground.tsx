@@ -404,7 +404,6 @@ export function AmbientBackground() {
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (isMobile) return;
       pointer.tx = event.clientX;
       pointer.ty = event.clientY;
       pointer.active = true;
@@ -415,8 +414,12 @@ export function AmbientBackground() {
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (reduced || isMobile) return;
-      if (waves.length < 4) {
+      if (reduced) return;
+      pointer.tx = event.clientX;
+      pointer.ty = event.clientY;
+      pointer.active = true;
+      // Keep click wave on desktop only; mobile uses the interactive halo without circular click waves
+      if (!isMobile && waves.length < 4) {
         waves.push({ x: event.clientX, y: event.clientY, r: 8, life: 1 });
       }
     };
@@ -469,6 +472,8 @@ export function AmbientBackground() {
     window.addEventListener("scroll", markDirty, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
+    window.addEventListener("pointerup", onPointerLeave, { passive: true });
+    window.addEventListener("pointercancel", onPointerLeave, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
@@ -480,6 +485,8 @@ export function AmbientBackground() {
       window.removeEventListener("scroll", markDirty);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("mouseleave", onPointerLeave);
+      window.removeEventListener("pointerup", onPointerLeave);
+      window.removeEventListener("pointercancel", onPointerLeave);
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
