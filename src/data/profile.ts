@@ -347,11 +347,11 @@ export const projects: ProjectItem[] = [
       { name: "TypeScript", icon: "typescript" },
       { name: "Tailwind CSS", icon: "tailwindcss" },
       { name: "Framer Motion", icon: "framer" },
-      { name: "Vercel", icon: "vercel" },
+      { name: "Netlify", icon: "netlify" },
     ],
     links: {
       github: "https://github.com/vibhathkalsara99/vibhath-portfolio",
-      /** Add your live hosted URL once deployed */
+      live: "https://vibhathdev.netlify.app/",
     },
     /** Drop a 16:10 screenshot at /public/images/projects/portfolio.png */
     image: {

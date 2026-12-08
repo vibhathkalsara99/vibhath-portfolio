@@ -35,7 +35,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://vibhath.dev";
+  "https://vibhathdev.netlify.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

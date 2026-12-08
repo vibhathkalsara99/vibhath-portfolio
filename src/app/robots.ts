@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://vibhath.dev";
+  "https://vibhathdev.netlify.app";
 
 export default function robots(): MetadataRoute.Robots {
   return {
